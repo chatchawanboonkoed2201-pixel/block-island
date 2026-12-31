@@ -337,7 +337,7 @@ function control(a, dt) {
 function carKey(a) { if (a.car >= 0) getOut(a); else if (!a.down && !a.chute) { const c = enterCar(a); if (c) getIn(a, c); } }
 function camOf(a) { // ตำแหน่งกล้องเหนือไหล่
   const f = fwd(a.yaw, a.pitch), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw), riding = a.car >= 0, head = V(a.pos.x, a.camY + (a.down ? .9 : riding ? 2.1 : 1.7), a.pos.z); if (a.ads && WEAPONS[a.w].zoom) return [head, f, 0];
-  const sd = a.chute || riding && a.seat === 0 ? 0 : a.ads ? .7 : .95, back = a.chute ? 9 : riding ? 7.5 : a.ads ? 2.3 : 4.9, off = V(rx * sd - f.x * back, (a.chute ? 2 : .25) - f.y * back, rz * sd - f.z * back), L = off.length(); off.divideScalar(L);
+  const sd = a.chute || riding && a.seat === 0 ? 0 : a.ads ? .7 : .95, back = a.chute ? 10.5 : riding ? 7.5 : a.ads ? 2.3 : 4.9, off = V(rx * sd - f.x * back, (a.chute ? 2.6 : .25) - f.y * back, rz * sd - f.z * back), L = off.length(); off.divideScalar(L);
   const t = Math.min(L, Math.max(.15, World.ray(head, off, L + .3) - .3)); return [head.addScaledVector(off, t), f, t];
 }
 function findLock(a) {
@@ -507,7 +507,7 @@ function step(dt) {
   if (G.over && (G.endIn -= dt) <= 0 && mode === 'play') showEnd();
 }
 function poseAll(dt) {
-  for (const a of actors) { a.av.root.visible = a.alive; if (!a.alive) continue; a.av.root.position.copy(a.pos); a.camY += (a.pos.y - a.camY) * (a.chute || Math.abs(a.pos.y - a.camY) > 3 ? 1 : Math.min(1, dt * 16)); if (a.av.blob) a.av.blob.visible = a.ground && !renderer.shadowMap.enabled; a.av.pose(a.yaw, a.pitch, a.w, a.spd, a.t, a.chute, a.swing, !a.ground && !a.chute); const R0 = a.av.root; R0.rotation.x = a.down ? -1.4 : 0; if (a.down) { R0.position.y += .32; a.av.gun.visible = false; const q = Math.sin(a.t * 7) * Math.min(1, a.spd); a.av.aL.rotation.set(2.6 + q * .4, 0, 0); a.av.aR.rotation.set(2.6 - q * .4, 0, 0); } if (a.car >= 0) { a.av.lL.rotation.x = a.av.lR.rotation.x = 1.45; if (a.seat === 0 && cars[a.car]) { R0.rotation.y = cars[a.car].vyaw; a.av.gun.visible = false; a.av.aL.rotation.set(1.3, 0, 0); a.av.aR.rotation.set(1.3, 0, 0); } } a.av.shield.visible = a.sh > 0; } drawCars(dt);
+  for (const a of actors) { a.av.root.visible = a.alive; if (!a.alive) continue; a.av.root.position.copy(a.pos); if (a.chute) a.av.chute.far(!locals.some(l => l.pos.distanceToSquared(a.pos) < 500)); a.camY += (a.pos.y - a.camY) * (a.chute || Math.abs(a.pos.y - a.camY) > 3 ? 1 : Math.min(1, dt * 16)); if (a.av.blob) a.av.blob.visible = a.ground && !renderer.shadowMap.enabled; a.av.pose(a.yaw, a.pitch, a.w, a.spd, a.t, a.chute, a.swing, !a.ground && !a.chute); const R0 = a.av.root; R0.rotation.x = a.down ? -1.4 : 0; if (a.down) { R0.position.y += .32; a.av.gun.visible = false; const q = Math.sin(a.t * 7) * Math.min(1, a.spd); a.av.aL.rotation.set(2.6 + q * .4, 0, 0); a.av.aR.rotation.set(2.6 - q * .4, 0, 0); } if (a.car >= 0) { a.av.lL.rotation.x = a.av.lR.rotation.x = 1.45; if (a.seat === 0 && cars[a.car]) { R0.rotation.y = cars[a.car].vyaw; a.av.gun.visible = false; a.av.aL.rotation.set(1.3, 0, 0); a.av.aR.rotation.set(1.3, 0, 0); } } a.av.shield.visible = a.sh > 0; } drawCars(dt);
   for (const i of items) if (!i.gone) { i.m.rotation.y = now * 1.6 + i.i; i.m.position.y = .8 + Math.sin(now * 2.4 + i.i) * .1; }
   if (G?.z) { zoneMesh.visible = G.z.r < 95; zoneMesh.position.set(G.z.x, 30, G.z.z); zoneMesh.scale.set(G.z.r, 1, G.z.r); }
 }

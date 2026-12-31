@@ -295,10 +295,9 @@ function fighterGeo(color) {
   };
 }
 const partMat = () => partMat.m ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 });
-let weaponGeos, chuteGeo, limbCache = {};
+let weaponGeos, limbCache = {};
 function makeAvatar(color, hat) {
   weaponGeos ||= WEAPONS.map(w => gunGeo(w.geo));
-  chuteGeo ||= (() => { const l = []; for (let i = -3; i <= 3; i++) l.push([i * .75, 3.9 - i * i * .13, 0, .76, .3, 2.6, i % 2 ? '#fff' : '#f0382b']); for (const a of [-1, 1]) for (const b of [-.6, .6]) l.push([a * .8, 2.7, b * .6, .04, 2.1, .04, '#fff']); return boxesGeo(l); })();
   const skin = '#ffcf9e', pants = '#23334a', M = partMat();
   const g = limbCache[color + hat] ||= hat === FIGHTER ? fighterGeo(color) : OUTFITS[hat] ? OUTFITS[hat](color) : {
     torso: boxesGeo([[0, 0, 0, .84, .72, .44, color], [0, .05, -.23, .3, .26, .02, '#ffffff'], [0, .05, .3, .56, .5, .2, '#ffd21f']]),
@@ -308,13 +307,13 @@ function makeAvatar(color, hat) {
   };
   const root = new THREE.Group(), add = (geo, x, y, z, p = root) => { const m = new THREE.Mesh(geo, M); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
   const a = { root, torso: add(g.torso, 0, 1.05, 0), head: add(g.head, 0, 1.68, 0), lL: add(g.leg, -.21, .68, 0), lR: add(g.leg, .21, .68, 0), aL: add(g.arm, -.55, 1.34, 0), aR: add(g.arm, .55, 1.34, 0) };
-  a.gun = add(weaponGeos[1], .5, 1.24, -.6); a.gun.material = gunMat(); a.jab = 1; a.lsw = 0; a.chute = add(chuteGeo, 0, 0, 0); a.w = 1;
+  a.gun = add(weaponGeos[1], .5, 1.24, -.6); a.gun.material = gunMat(); a.jab = 1; a.lsw = 0; a.chute = dragonChute(root, M); a.w = 1;
   a.pose = (yaw, pitch, w, speed, t, chute, swing, air) => {
     root.rotation.y = yaw; a.head.rotation.x = pitch * .7;
     if (a.w !== w) { a.w = w; a.gun.geometry = weaponGeos[w]; }
     const s = Math.sin(t * 11) * Math.min(speed / 7, 1) * .9;
     a.lL.rotation.x = air ? .5 : s; a.lR.rotation.x = air ? -.3 : -s; a.chute.visible = chute;
-    if (chute) { a.aL.rotation.set(2.9, 0, .25); a.aR.rotation.set(2.9, 0, -.25); a.gun.visible = false; return; }
+    if (chute) { a.chute.flap(t); a.aL.rotation.set(2.9, 0, .25); a.aR.rotation.set(2.9, 0, -.25); a.gun.visible = false; return; }
     a.gun.visible = true;
     const W = WEAPONS[w], st = W.style, k = Math.max(0, swing) / .4; if (swing > a.lsw) a.jab *= -1; a.lsw = swing;
     if (st === 'fist') { const j = Math.sin(k * Math.PI) * a.jab; a.aR.rotation.set(1.5 + pitch, .3 * j, 0); a.aL.rotation.set(1.5 + pitch, .3 * j, 0); a.aR.position.z = -.24 * Math.max(0, j); a.aL.position.z = -.24 * Math.max(0, -j); a.gun.position.set(0, 1.32 + Math.sin(pitch) * .6, -.6); a.gun.rotation.set(pitch, .55 * j, 0); return; }
