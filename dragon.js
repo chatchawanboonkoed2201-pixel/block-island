@@ -49,10 +49,10 @@ function dragonGeos(low) { // low = แบบเบา ใช้กับคน�
   H.push(...[-.1, .12].map(u => T(f(0, u, .3), f(0, u - .22, .62), .07, 0, bone, 4)));
   return { wing, body: boxesGeo(dy(B)), head: boxesGeo(H), at: [0, O[1] - DRAGON_Y, O[2]] };
 }
-function dragonChute(root, M) {
-  const g = dragonChute.g ||= dragonGeos(), lo = dragonChute.lo ||= dragonGeos(true), G = new THREE.Group(), add = (geo, at) => { const m = new THREE.Mesh(geo, M); if (at) m.position.set(...at); m.castShadow = true; G.add(m); return m; }; G.position.y = DRAGON_Y; root.add(G);
-  const w = add(g.wing), b = add(g.body); const h = add(g.head, g.at);
+function makeChute(root, M, kind) { // สร้างโมเดลเมื่อใช้ครั้งแรก แล้วใช้ร่วมกันทุกคน
+  const K = makeChute.k ||= [], [g, lo] = K[kind] ||= [false, true].map(l => (kind === 1 ? bunnyGeos : dragonGeos)(l)), G = new THREE.Group(), add = (geo, at) => { const m = new THREE.Mesh(geo, M); if (at) m.position.set(...at); m.castShadow = true; G.add(m); return m; }; G.position.y = DRAGON_Y; root.add(G);
+  const w = add(g.wing), b = add(g.body), h = add(g.head, g.at), [sx, sy] = g.sway || [.09, .22], kb = kind === 1 ? .5 : 0;
   let was = false; G.far = f => { if (f === was) return; was = f; const q = f ? lo : g; w.geometry = q.wing; b.geometry = q.body; h.geometry = q.head; w.castShadow = b.castShadow = h.castShadow = !f; };
-  G.flap = t => { const k = Math.sin(t * 2.6); w.scale.set(1 - k * .025, 1 + k * .035, 1); h.rotation.set(Math.sin(t * 1.7) * .09, Math.sin(t * 1.1) * .22, 0); };
+  G.flap = t => { const k = Math.sin(t * 2.6); w.scale.set(1 - k * .025, 1 + k * .035, 1); if (kb) b.position.y = k * .09; h.rotation.set(Math.sin(t * 1.7) * sx, Math.sin(t * 1.1) * sy, 0); };
   return G;
 }

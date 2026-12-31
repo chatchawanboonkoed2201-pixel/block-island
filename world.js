@@ -244,6 +244,7 @@ function spikeGeo({ b, t, r, r2 = 0, n = 4, fx = 1 }) {
 function boxesGeo(list) {
   const P = [], N = [], K = [], c = new THREE.Color();
   for (const e of list) {
+    if (e.tri) { c.set(e.col.replace('!', '')).multiplyScalar(e.k || 1); for (let i = 0; i < e.tri.length; i += 3) { P.push(e.tri[i], e.tri[i + 1], e.tri[i + 2]); N.push(e.nor[i], e.nor[i + 1], e.nor[i + 2]); K.push(c.r, c.g, c.b); } continue; }
     const [x, y, z, w, h, d, col] = e.b ? [0, 0, 0, 0, 0, 0, e.col] : e, g = e.b ? spikeGeo(e) : new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position.array, n = g.attributes.normal.array; c.set(col.replace('!', ''));
     for (let i = 0; i < p.length; i += 3) { P.push(p[i] + x, p[i + 1] + y, p[i + 2] + z); N.push(n[i], n[i + 1], n[i + 2]); K.push(c.r, c.g, c.b); }
   }
@@ -253,7 +254,7 @@ function boxesGeo(list) {
 }
 
 // อาวุธ: ส่วนที่สีขึ้นต้นด้วย ! ใช้วัสดุเรืองแสง
-const glowing = e => (e.b ? e.col : e[6])[0] === '!';
+const glowing = e => (e.col || e[6])[0] === '!';
 function gunGeo(list) { const a = list.filter(e => !glowing(e)), b = list.filter(glowing), g = boxesGeo([...a, ...b]), n = a.length ? boxesGeo(a).attributes.position.count : 0; g.addGroup(0, n, 0); g.addGroup(n, g.attributes.position.count - n, 1); return g; }
 const gunMat = () => gunMat.m ||= [partMat(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })];
 const WEAPONS = [
@@ -266,7 +267,7 @@ const WEAPONS = [
   { n: 'จรวดโฟม', dmg: 130, cd: 1.2, mag: 1, rel: 2.2, sp: .004, range: 85, boom: 4.5, geo: [[0, .1, -.3, .26, .26, 1.3, '#0ca5b0'], [0, -.14, 0, .12, .26, .16, '#23334a'], [0, .1, -1.0, .34, .34, .16, '#ff7a1a'], [0, .1, .4, .32, .32, .14, '#23334a'], [0, .3, -.2, .06, .14, .2, '#ffd21f']] },
 ];
 const COLORS = ['#f0382b', '#1c7ed6', '#2f9e44', '#f08c00', '#e64980', '#7048e8', '#0ca5b0', '#5c4033'];
-const HATS = ['งอบ', 'แก๊ป', 'มงกุฎ', 'ผมตั้ง', 'นักสู้', 'เจ้าหญิงแมว', 'เจ้าหญิงหูฟัง', 'เจ้าหญิงราตรี'], FIGHTER = 4, OUTFITS = {};
+const HATS = ['งอบ', 'แก๊ป', 'มงกุฎ', 'ผมตั้ง', 'นักสู้', 'เจ้าหญิงแมว', 'เจ้าหญิงหูฟัง', 'เจ้าหญิงราตรี', 'นักร้องคริสตัล', 'มัมมี่'], FIGHTER = 4, OUTFITS = {};
 const HATGEO = [
   c => [[0, .3, 0, 1, .1, 1, '#e3b550'], [0, .4, 0, .72, .12, .72, '#d9a53f'], [0, .51, 0, .42, .12, .42, '#e3b550']],
   c => [[0, .33, 0, .6, .2, .6, c], [0, .27, -.42, .5, .07, .3, '#fff']],
@@ -296,7 +297,7 @@ function fighterGeo(color) {
 }
 const partMat = () => partMat.m ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 });
 let weaponGeos, limbCache = {};
-function makeAvatar(color, hat) {
+function makeAvatar(color, hat, chute = 0) {
   weaponGeos ||= WEAPONS.map(w => gunGeo(w.geo));
   const skin = '#ffcf9e', pants = '#23334a', M = partMat();
   const g = limbCache[color + hat] ||= hat === FIGHTER ? fighterGeo(color) : OUTFITS[hat] ? OUTFITS[hat](color) : {
@@ -307,7 +308,7 @@ function makeAvatar(color, hat) {
   };
   const root = new THREE.Group(), add = (geo, x, y, z, p = root) => { const m = new THREE.Mesh(geo, M); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
   const a = { root, torso: add(g.torso, 0, 1.05, 0), head: add(g.head, 0, 1.68, 0), lL: add(g.leg, -.21, .68, 0), lR: add(g.leg, .21, .68, 0), aL: add(g.arm, -.55, 1.34, 0), aR: add(g.arm, .55, 1.34, 0) };
-  a.gun = add(weaponGeos[1], .5, 1.24, -.6); a.gun.material = gunMat(); a.jab = 1; a.lsw = 0; a.chute = dragonChute(root, M); a.w = 1;
+  a.gun = add(weaponGeos[1], .5, 1.24, -.6); a.gun.material = gunMat(); a.jab = 1; a.lsw = 0; a.chute = makeChute(root, M, chute); a.w = 1;
   a.pose = (yaw, pitch, w, speed, t, chute, swing, air) => {
     root.rotation.y = yaw; a.head.rotation.x = pitch * .7;
     if (a.w !== w) { a.w = w; a.gun.geometry = weaponGeos[w]; }

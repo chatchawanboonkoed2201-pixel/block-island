@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A 3D blocky third-person shooter and battle royale game in Thai for families. Players parachute onto a Thai toy-brick island or a brick farm town with a hilltop church, choose toy blasters, drive cars, use medkits, crawl and get revived when knocked down, and stay inside the shrinking zone. Play alone against bots, two players on a split screen, or online on several devices. Bright and bloodless; similar in feel to block-avatar and last-one-standing games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -36,6 +36,7 @@
       <input id="name" maxlength="12" autocomplete="off" placeholder="ใส่ชื่อเล่น">
       <div class="sw" id="colors" role="group" aria-label="สีเสื้อ"></div>
       <div class="seg" id="hats" role="group" aria-label="ชุด"></div>
+      <div class="seg" id="chus" role="group" aria-label="ร่มชูชีพ"></div>
     </div>
     <div class="maps" id="mapA" role="group" aria-label="เลือกแมพ"></div>
     <div class="modes">
@@ -88,6 +89,7 @@
     <h3>ชุดและสีของคุณ</h3>
     <div class="sw" id="colorsB" role="group" aria-label="สีเสื้อ"></div>
     <div class="seg" id="hatsB" role="group" aria-label="ชุด"></div>
+      <div class="seg" id="chusB" role="group" aria-label="ร่มชูชีพ"></div>
     <h3>อาวุธที่พกลงสนาม (ฟรีทุกชิ้น เลือก 4)</h3>
     <div class="guns" id="g1b"></div>
     <p class="tip">เพื่อนต้องล็อกอิน Claude และได้รับเชิญด้วยอีเมลบัญชีของเขา (กดแชร์ที่มุมขวาบน) แล้วเปิดหน้านี้ กด “เล่นหลายเครื่อง”</p>
@@ -110,16 +112,18 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://unpkg.com/three@0.147.0/build/three.min.js"><\/script>')</script>
-<script src="config.js?v=6"></script>
-<script src="rooms.js?v=6"></script>
-<script src="gfx.js?v=6"></script>
-<script src="town.js?v=6"></script>
-<script src="dragon.js?v=6"></script>
-<script src="world.js?v=6"></script>
-<script src="weapons.js?v=6"></script>
-<script src="outfits.js?v=6"></script>
-<script src="net.js?v=6"></script>
-<script src="cars.js?v=6"></script>
-<script src="game.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="rooms.js?v=7"></script>
+<script src="gfx.js?v=7"></script>
+<script src="town.js?v=7"></script>
+<script src="shapes.js?v=7"></script>
+<script src="dragon.js?v=7"></script>
+<script src="bunny.js?v=7"></script>
+<script src="world.js?v=7"></script>
+<script src="weapons.js?v=7"></script>
+<script src="outfits.js?v=7"></script>
+<script src="net.js?v=7"></script>
+<script src="cars.js?v=7"></script>
+<script src="game.js?v=7"></script>
 </body>
 </html>

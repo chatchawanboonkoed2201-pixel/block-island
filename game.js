@@ -7,11 +7,11 @@ const fwd = (yaw, pitch) => V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /* ---------- ค่าที่ผู้เล่นเลือก ---------- */
-const S = { name: '', color: 0, hat: 0, diff: 0, lives: 3, bots: 11, vs: 0, assist: 1, gfx: 1, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
+const S = { name: '', color: 0, hat: 0, chu: 0, diff: 0, lives: 3, bots: 11, vs: 0, assist: 1, gfx: 1, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
 const MAXHP = 200, DOWNHP = 100, CARHIT = 9999, KIT = { med: 2, drink: 3, armor: 100 }, MAINS = WEAPONS.map((w, i) => i).slice(2), PICKS = 4, BAG = 7;
 try { const o = JSON.parse(localStorage.getItem('block-island') || '{}'); for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch {}
 for (const k of ['g1', 'g2']) S[k] = Array.isArray(S[k]) ? [...new Set(S[k])].filter(g => MAINS.includes(g)).slice(0, PICKS) : [2, 3];
-S.map = S.map ? 1 : 0; S.color = clamp(S.color | 0, 0, 7); S.hat = clamp(S.hat | 0, 0, HATS.length - 1); S.vs = clamp(S.vs | 0, 0, 2); S.diff = clamp(S.diff | 0, 0, 2);
+S.map = S.map ? 1 : 0; S.color = clamp(S.color | 0, 0, 7); S.hat = clamp(S.hat | 0, 0, HATS.length - 1); S.chu = clamp(S.chu | 0, 0, CHUTES.length - 1); S.vs = clamp(S.vs | 0, 0, 2); S.diff = clamp(S.diff | 0, 0, 2);
 const save = () => { try { localStorage.setItem('block-island', JSON.stringify(S)); } catch {} };
 const DIFF = [{ err: .13, dmg: .4, react: 1.4, cd: 3, see: 28 }, { err: .075, dmg: .6, react: .8, cd: 2.1, see: 38 }, { err: .042, dmg: .8, react: .45, cd: 1.5, see: 50 }];
 const BOTNAMES = ['ส้มโอ', 'ข้าวปั้น', 'ลูกชิ้น', 'มะม่วง', 'ปลาทู', 'ถั่วแดง', 'บัวลอย', 'ขนมครก', 'ไข่ดาว', 'กล้วยหอม', 'ฟักทอง', 'ชาเย็น', 'โรตี', 'แตงโม', 'ทองหยอด', 'ข้าวโพด'];
@@ -109,7 +109,7 @@ function zoneAt(t) {
 function makeActor(o) {
   const a = { hp: MAXHP, armor: KIT.armor, med: KIT.med, drink: KIT.drink, car: -1, seat: 0, down: false, sh: 0, shUsed: false, use: null, rev: 0, lives: 1, alive: true, chute: true, kills: 0, w: 1, guns: [0, 1], mag: WEAPONS.map(w => w.mag || 0), cd: 0, rel: 0, swing: 0, yaw: 0, pitch: 0, pos: V(), vel: V(), ground: false, inv: 0, calm: 9, t: Math.random() * 9, spd: 0, camY: 0, shq: 0, she: [0, 0, 0], hurtT: 0, flash: 0, ...o };
   if (a.kind === 'bot') a.armor = 0;
-  a.av = makeAvatar(COLORS[a.color], a.hat); scene.add(a.av.root);
+  a.av = makeAvatar(COLORS[a.color], a.hat, a.chu || 0); scene.add(a.av.root);
   a.av.shield = new THREE.Mesh(makeActor.g ||= new THREE.IcosahedronGeometry(1.35, 1), makeActor.s ||= new THREE.MeshBasicMaterial({ color: '#28c3e8', transparent: true, opacity: .34, depthWrite: false })); a.av.shield.position.y = 1; a.av.shield.visible = false; a.av.root.add(a.av.shield); a.av.root.rotation.order = 'YXZ';
   if (coarse) { a.av.blob = new THREE.Mesh(new THREE.CircleGeometry(.6, 16).rotateX(-Math.PI / 2), makeActor.m ||= new THREE.MeshBasicMaterial({ color: '#10243a', transparent: true, opacity: .32, depthWrite: false })); a.av.blob.position.y = .04; a.av.root.add(a.av.blob); } actors.push(a); return a;
 }
@@ -396,10 +396,10 @@ function clearMatch() { while (actors.length) removeActor(actors[0]); for (const
 function startMatch(o) { // o: {seed,bots,diff,lives,team,net,split,id,t,late}
   clearMatch(); setMap(o.map ? 1 : 0); G = { t: o.t || 0, dealt: {}, seen: {}, fe: [], fq: 0, tk: [], gone: new Set(), feed: [], over: null, ...o, zones: makeZones(o.seed, !o.bots) }; G.z = zoneAt(G.t);
   const nm = S.name.trim() || 'ผู้เล่น 1';
-  locals.push(makeActor({ id: o.net ? Net.me : 'p1', kind: 'me', name: nm, color: S.color, hat: S.hat, lives: o.late ? 0 : o.lives }));
-  if (o.split) locals.push(makeActor({ id: 'p2', kind: 'me', key: true, name: 'ผู้เล่น 2', color: (S.color + 1) % 8, hat: S.hat === FIGHTER ? FIGHTER : S.hat > FIGHTER ? 5 + (S.hat - 4) % 3 : (S.hat + 1) % 4, lives: o.lives }));
+  locals.push(makeActor({ id: o.net ? Net.me : 'p1', kind: 'me', name: nm, color: S.color, hat: S.hat, chu: S.chu, lives: o.late ? 0 : o.lives }));
+  if (o.split) locals.push(makeActor({ id: 'p2', kind: 'me', key: true, name: 'ผู้เล่น 2', color: (S.color + 1) % 8, hat: S.hat === FIGHTER ? FIGHTER : S.hat > FIGHTER ? 5 + (S.hat - 4) % 5 : (S.hat + 1) % 4, chu: 1 - S.chu, lives: o.lives }));
   const r = rngOf(o.seed + 5), off = r() * 16 | 0;
-  for (let i = 0; i < o.bots; i++) makeActor({ id: 'b' + i, kind: 'bot', name: BOTNAMES[(i + off) % 16], color: (i * 3 + off) % 8, hat: (i + off) % 4, ai: { think: Math.random(), react: 1, side: i % 2 ? 1 : -1, turn: i % 2 ? 1 : -1, arm: 9 + r() * 8, yaw: 0, sp: 4, stuck: 0, det: 0, gt: 0, px: 0, pz: 0 } });
+  for (let i = 0; i < o.bots; i++) makeActor({ id: 'b' + i, kind: 'bot', name: BOTNAMES[(i + off) % 16], color: (i * 3 + off) % 8, hat: (i + off) % 4, chu: i % 2, ai: { think: Math.random(), react: 1, side: i % 2 ? 1 : -1, turn: i % 2 ? 1 : -1, arm: 9 + r() * 8, yaw: 0, sp: 4, stuck: 0, det: 0, gt: 0, px: 0, pz: 0 } });
   for (const [l, g] of [[locals[0], S.g1], [locals[1], S.g2]]) if (l) { l.guns = [0, 1, ...g].sort((a, b) => a - b); l.w = g.find(k => !WEAPONS[k].melee) ?? g[0] ?? 1; }
   G.total = actors.length; spawnItems(o.seed); spawnCars();
   for (const a of actors) dropIn(a, true); if (o.late) { locals[0].alive = false; }
@@ -444,7 +444,7 @@ function netRead() {
   const live = new Set();
   for (const p of Net.others()) {
     const q = p.presence; if (q.mid !== G.id || !Array.isArray(q.s)) continue; live.add(p.peer); const s = q.s; let a = byId(p.peer);
-    if (!a) { a = makeActor({ id: p.peer, kind: 'net', name: cleanName(q.n), color: num(q.c, 0, 7) | 0, hat: num(q.h, 0, HATS.length - 1) | 0 }); a.pos.set(num(s[0], -95, 95), num(s[1], 0, 80), num(s[2], -95, 95)); a.shq = num(q.sh?.[0], 0, 1e9); G.total = Math.max(G.total, actors.length); }
+    if (!a) { a = makeActor({ id: p.peer, kind: 'net', name: cleanName(q.n), color: num(q.c, 0, 7) | 0, hat: num(q.h, 0, HATS.length - 1) | 0, chu: num(q.u, 0, CHUTES.length - 1) | 0 }); a.pos.set(num(s[0], -95, 95), num(s[1], 0, 80), num(s[2], -95, 95)); a.shq = num(q.sh?.[0], 0, 1e9); G.total = Math.max(G.total, actors.length); }
     a.bg = !!q.bg; netActor(a, s, q.sh, false);
     // ความเสียหายสะสมที่เครื่องนั้นทำไว้
     const sn = G.seen[p.peer] ||= { d: {}, f: G.late && Array.isArray(q.fe) ? num(q.fe.at(-1)?.[0], 0, 1e9) : 0 };
@@ -464,7 +464,7 @@ function netActor(a, s, sh) {
 const packS = a => [r2(a.pos.x), r2(a.pos.y), r2(a.pos.z), r2(a.yaw), r2(a.pitch), Math.ceil(a.hp), a.armor | 0, a.lives, (a.alive ? 1 : 0) | (a.chute ? 2 : 0) | (a.inv > 0 ? 4 : 0) | (a.down ? 8 : 0) | (a.sh > 0 ? 16 : 0), a.w, a.kills, a.car < 0 ? -1 : a.car * 4 + a.seat];
 const r1 = v => Math.round(v * 10) / 10;
 function netSend() {
-  const h = Net.isHost(), a = locals[0], p = { n: S.name.trim().slice(0, 12), c: S.color, h: S.hat, bg: document.hidden ? 1 : null };
+  const h = Net.isHost(), a = locals[0], p = { n: S.name.trim().slice(0, 12), c: S.color, h: S.hat, u: S.chu, bg: document.hidden ? 1 : null };
   if (G?.net) {
     Object.assign(p, { mid: G.id, s: packS(a), sh: [a.shq, ...a.she.map(r1)], d: Object.fromEntries(Object.entries(G.dealt)), fe: G.fe, tk: G.tk, cs: packCars() });
     p.m = h ? { id: G.id, seed: G.seed, t: r2(G.t), bots: G.bots, diff: G.diff, lives: G.lives, team: G.team, map: G.map, w: G.over } : null;
@@ -507,7 +507,7 @@ function step(dt) {
   if (G.over && (G.endIn -= dt) <= 0 && mode === 'play') showEnd();
 }
 function poseAll(dt) {
-  for (const a of actors) { a.av.root.visible = a.alive; if (!a.alive) continue; a.av.root.position.copy(a.pos); if (a.chute) a.av.chute.far(!locals.some(l => l.pos.distanceToSquared(a.pos) < 500)); a.camY += (a.pos.y - a.camY) * (a.chute || Math.abs(a.pos.y - a.camY) > 3 ? 1 : Math.min(1, dt * 16)); if (a.av.blob) a.av.blob.visible = a.ground && !renderer.shadowMap.enabled; a.av.pose(a.yaw, a.pitch, a.w, a.spd, a.t, a.chute, a.swing, !a.ground && !a.chute); const R0 = a.av.root; R0.rotation.x = a.down ? -1.4 : 0; if (a.down) { R0.position.y += .32; a.av.gun.visible = false; const q = Math.sin(a.t * 7) * Math.min(1, a.spd); a.av.aL.rotation.set(2.6 + q * .4, 0, 0); a.av.aR.rotation.set(2.6 - q * .4, 0, 0); } if (a.car >= 0) { a.av.lL.rotation.x = a.av.lR.rotation.x = 1.45; if (a.seat === 0 && cars[a.car]) { R0.rotation.y = cars[a.car].vyaw; a.av.gun.visible = false; a.av.aL.rotation.set(1.3, 0, 0); a.av.aR.rotation.set(1.3, 0, 0); } } a.av.shield.visible = a.sh > 0; } drawCars(dt);
+  for (const a of actors) { a.av.root.visible = a.alive; if (!a.alive) continue; a.av.root.position.copy(a.pos); if (a.chute) a.av.chute.far(!locals.some(l => l.pos.distanceToSquared(a.pos) < 500)); a.camY += (a.pos.y - a.camY) * (a.chute || Math.abs(a.pos.y - a.camY) > 3 ? 1 : Math.min(1, dt * 16)); if (a.av.blob) a.av.blob.visible = a.ground && !renderer.shadowMap.enabled; a.av.pose(a.yaw, a.pitch, a.w, a.spd, a.t, a.chute, a.swing, !a.ground && !a.chute); const R0 = a.av.root; R0.rotation.x = a.down ? -1.4 : 0; if (a.down) { R0.position.y += .32; a.av.gun.visible = false; const q = Math.sin(a.t * 7) * Math.min(1, a.spd); a.av.aL.rotation.set(2.6 + q * .4, 0, 0); a.av.aR.rotation.set(2.6 - q * .4, 0, 0); } a.av.torso.scale.x = a.car >= 0 && a.hat > FIGHTER ? .74 : 1; if (a.car >= 0) { a.av.lL.rotation.x = a.av.lR.rotation.x = 1.45; if (a.seat === 0 && cars[a.car]) { R0.rotation.y = cars[a.car].vyaw; a.av.gun.visible = false; a.av.aL.rotation.set(1.3, 0, 0); a.av.aR.rotation.set(1.3, 0, 0); } } a.av.shield.visible = a.sh > 0; } drawCars(dt);
   for (const i of items) if (!i.gone) { i.m.rotation.y = now * 1.6 + i.i; i.m.position.y = .8 + Math.sin(now * 2.4 + i.i) * .1; }
   if (G?.z) { zoneMesh.visible = G.z.r < 95; zoneMesh.position.set(G.z.x, 30, G.z.z); zoneMesh.scale.set(G.z.r, 1, G.z.r); }
 }
@@ -586,11 +586,13 @@ function drawHud(a, v, vw, cam) {
 }
 
 /* ---------- เมนู ---------- */
-function refreshMenuAvatar() { if (!scene) return; if (menuAv) scene.remove(menuAv.root); menuAv = makeAvatar(COLORS[S.color], S.hat); scene.add(menuAv.root); }
+let chuShow = 0; // เลือกร่มแล้วโชว์ร่มให้ดูครู่หนึ่ง
+function refreshMenuAvatar() { if (!scene) return; if (menuAv) scene.remove(menuAv.root); menuAv = makeAvatar(COLORS[S.color], S.hat, S.chu); scene.add(menuAv.root); }
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function renderMenu() {
   hx.clearRect(0, 0, W, HH); menuAv.root.visible = true; menuAv.root.position.set(-1.9, 0, 22.6); const q = still ? 0 : now;
-  menuAv.pose(Math.PI + .12 + Math.sin(q * .5) * .45, .05, S.g1[0] ?? 1, 0, q, false, 0, false); menuAv.gun.visible = false; menuAv.aL.rotation.set(0, 0, -.06); menuAv.aR.rotation.set(0, 0, .06); const c = cams[0]; c.position.set(-3 + Math.sin(q * .2) * .5, 1.75, 27); c.lookAt(-1.75, 1.6, 6);
+  menuAv.pose(Math.PI + .12 + Math.sin(q * .5) * .45, .05, S.g1[0] ?? 1, 0, q, now < chuShow, 0, false); menuAv.gun.visible = false; const c = cams[0]; c.position.set(-3 + Math.sin(q * .2) * .5, 1.75, 27); c.lookAt(-1.75, 1.6, 6);
+  if (now < chuShow) { menuAv.root.position.y = 1.2; c.position.set(-3.6, 5.2, 36); c.lookAt(-1.9, 4.9, 22); } else { menuAv.aL.rotation.set(0, 0, -.06); menuAv.aR.rotation.set(0, 0, .06); }
   const mob = W <= 600, x = mob ? 0 : Math.min(460, W * (HH <= 480 ? .58 : 1)); draw(c, mob ? [0, 0, W, HH * .3] : [x, 0, Math.max(1, W - x), HH], 50, menuAv.root.position); menuAv.root.visible = false;
 }
 function seg(id, opts, key, cb) { $(id).replaceChildren(...opts.map(([t, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', S[key] === v); b.onclick = () => { S[key] = v; save(); seg(id, opts, key, cb); cb?.(); }; return b; })); }
@@ -620,7 +622,7 @@ function guns(id, key) {
 const soundLabel = () => { $('sSound').textContent = S.mute ? 'เปิดเสียง' : 'ปิดเสียง'; };
 function initMenu() {
   seg('oDiff', [['ง่าย', 0], ['กลาง', 1], ['เก่ง', 2]], 'diff'); seg('oLives', [['1', 1], ['3', 3], ['5', 5]], 'lives'); seg('oBots', [['5', 5], ['11', 11], ['15', 15]], 'bots'); vsPick();; seg('oGfx', [['สวย', 1], ['ลื่น', 0]], 'gfx', () => { lowFx = 0; gfx(); }); seg('oAssist', [['เปิด', 1], ['ปิด', 0]], 'assist');
-  const looks = () => { refreshMenuAvatar(); for (const id of ['hats', 'hatsB']) seg(id, HATS.map((h, i) => [h, i]), 'hat', looks); for (const id of ['colors', 'colorsB']) $(id).replaceChildren(...COLORS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); b.setAttribute('aria-pressed', S.color === i); b.onclick = () => { S.color = i; save(); looks(); if (Net.on) drawLobby(); }; return b; })); }; looks();
+  const looks = () => { refreshMenuAvatar(); for (const id of ['hats', 'hatsB']) seg(id, HATS.map((h, i) => [h, i]), 'hat', () => { chuShow = 0; looks(); }); for (const id of ['chus', 'chusB']) seg(id, CHUTES.map((h, i) => ['ร่ม' + h, i]), 'chu', () => { chuShow = now + 5; looks(); }); for (const id of ['colors', 'colorsB']) $(id).replaceChildren(...COLORS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); b.setAttribute('aria-pressed', S.color === i); b.onclick = () => { S.color = i; save(); looks(); if (Net.on) drawLobby(); }; return b; })); }; looks();
   $('name').value = S.name; $('name').oninput = e => { S.name = e.target.value; save(); };
   const H = coarse ? [['มือถือและแท็บเล็ต', 'นิ้วซ้ายลากเพื่อเดิน นิ้วขวาลากเพื่อหันกล้อง ปุ่มยิงกดค้างแล้วลากเล็งได้ เดินชนของเพื่อเก็บ']] : [['ผู้เล่น 1', 'W A S D เดิน, เมาส์เล็ง, คลิกซ้ายยิง, คลิกขวาซูม, Space โดด, Q หรือลูกกลิ้งสลับอาวุธ, R เติมกระสุน, H กล่องพยาบาล, G ยาน้ำ, E ขึ้นลงรถ, P พัก'], ['ผู้เล่น 2 (แบ่งจอ)', 'ลูกศรขึ้นลงเดิน, ซ้ายขวาหัน, Enter ยิง, Shift ขวาโดด, / สลับอาวุธ, จุลภาค (,) กล่องพยาบาล, M ยาน้ำ, L ขึ้นลงรถ เกมช่วยเล็งให้']];
   H.push(['กติกา', 'กระโดดร่มลงสนาม เก็บปืนกับเกราะ แล้วอยู่ในวงให้ได้ ใครเหลือเป็นคนสุดท้ายชนะ ทุกคนมีเลือด 200 กล่องพยาบาลเพิ่ม 150 ยาน้ำเพิ่ม 60'], ['ล้มและโล่', 'เลือดเหลือ 10% โล่จะกันกระสุนให้ 5 วินาที ครั้งเดียวต่อชีวิต ถ้าเลือดหมดจะล้มและคลาน ใช้กล่องพยาบาลลุกเอง หรือให้เพื่อนมายืนใกล้ ๆ 3 วินาที'], ['รถ', 'นั่งได้ 4 คน คนแรกขับ คนอื่นยิงได้ ขับชนคู่แข่งแล้วเลือดหมดทันที']); $('howto').replaceChildren(...H.flatMap(([a, b]) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = a; p.textContent = b; return [h, p]; }));
