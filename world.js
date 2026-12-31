@@ -255,15 +255,15 @@ let World = WORLDS[0];
 
 // หนามแหลม: จากฐานไปปลาย ใช้ทำผมทรงนักสู้
 const spike = (bx, by, bz, tx, ty, tz, r, col) => ({ b: [bx, by, bz], t: [tx, ty, tz], r, col });
-function spikeGeo({ b, t, r }) {
+function spikeGeo({ b, t, r, r2 = 0, n = 4, fx = 1 }) {
   const B = new THREE.Vector3(...b), T = new THREE.Vector3(...t), d = T.clone().sub(B), L = d.length();
-  const g = new THREE.ConeGeometry(r, L, 4).toNonIndexed(); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(L))); g.translate(...b); g.computeVertexNormals(); return g;
+  const g = new THREE.CylinderGeometry(r2, r, L, n).toNonIndexed(); g.scale(fx, 1, 1); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.divideScalar(L))); g.translate(...b); g.computeVertexNormals(); return g;
 }
 // รวมกล่องหลายสีเป็นชิ้นเดียว: [x,y,z,w,h,d,สี] โดย x,y,z คือจุดกลาง
 function boxesGeo(list) {
   const P = [], N = [], K = [], c = new THREE.Color();
   for (const e of list) {
-    const [x, y, z, w, h, d, col] = e.b ? [0, 0, 0, 0, 0, 0, e.col] : e, g = e.b ? spikeGeo(e) : new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position.array, n = g.attributes.normal.array; c.set(col);
+    const [x, y, z, w, h, d, col] = e.b ? [0, 0, 0, 0, 0, 0, e.col] : e, g = e.b ? spikeGeo(e) : new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position.array, n = g.attributes.normal.array; c.set(col.replace('!', ''));
     for (let i = 0; i < p.length; i += 3) { P.push(p[i] + x, p[i + 1] + y, p[i + 2] + z); N.push(n[i], n[i + 1], n[i + 2]); K.push(c.r, c.g, c.b); }
   }
   const g = new THREE.BufferGeometry();
@@ -271,6 +271,10 @@ function boxesGeo(list) {
   return g;
 }
 
+// อาวุธ: ส่วนที่สีขึ้นต้นด้วย ! ใช้วัสดุเรืองแสง
+const glowing = e => (e.b ? e.col : e[6])[0] === '!';
+function gunGeo(list) { const a = list.filter(e => !glowing(e)), b = list.filter(glowing), g = boxesGeo([...a, ...b]), n = a.length ? boxesGeo(a).attributes.position.count : 0; g.addGroup(0, n, 0); g.addGroup(n, g.attributes.position.count - n, 1); return g; }
+const gunMat = () => gunMat.m ||= [partMat(), new THREE.MeshBasicMaterial({ vertexColors: true })];
 const WEAPONS = [
   { n: 'ดาบโฟม', melee: 1, dmg: 60, cd: .45, range: 3, geo: [[0, -.02, .02, .1, .1, .3, '#8a5a33'], [0, 0, -.16, .4, .12, .08, '#ffd21f'], [0, 0, -.72, .13, .08, 1.05, '#28c3e8']] },
   { n: 'ปืนพก', dmg: 20, cd: .26, mag: 12, rel: 1.1, sp: .012, range: 70, geo: [[0, .06, -.2, .13, .16, .5, '#1c7ed6'], [0, -.12, 0, .12, .26, .16, '#23334a'], [0, .06, -.49, .15, .18, .08, '#ff7a1a']] },
@@ -312,7 +316,7 @@ function fighterGeo(color) {
 const partMat = () => partMat.m ||= new THREE.MeshLambertMaterial({ vertexColors: true });
 let weaponGeos, chuteGeo, limbCache = {};
 function makeAvatar(color, hat) {
-  weaponGeos ||= WEAPONS.map(w => boxesGeo(w.geo));
+  weaponGeos ||= WEAPONS.map(w => gunGeo(w.geo));
   chuteGeo ||= (() => { const l = []; for (let i = -3; i <= 3; i++) l.push([i * .75, 3.9 - i * i * .13, 0, .76, .3, 2.6, i % 2 ? '#fff' : '#f0382b']); for (const a of [-1, 1]) for (const b of [-.6, .6]) l.push([a * .8, 2.7, b * .6, .04, 2.1, .04, '#fff']); return boxesGeo(l); })();
   const skin = '#ffcf9e', pants = '#23334a', M = partMat();
   const g = limbCache[color + hat] ||= hat === FIGHTER ? fighterGeo(color) : {
@@ -323,7 +327,7 @@ function makeAvatar(color, hat) {
   };
   const root = new THREE.Group(), add = (geo, x, y, z, p = root) => { const m = new THREE.Mesh(geo, M); m.position.set(x, y, z); m.castShadow = true; p.add(m); return m; };
   const a = { root, torso: add(g.torso, 0, 1.05, 0), head: add(g.head, 0, 1.68, 0), lL: add(g.leg, -.21, .68, 0), lR: add(g.leg, .21, .68, 0), aL: add(g.arm, -.55, 1.34, 0), aR: add(g.arm, .55, 1.34, 0) };
-  a.gun = add(weaponGeos[1], .5, 1.24, -.6); a.chute = add(chuteGeo, 0, 0, 0); a.w = 1;
+  a.gun = add(weaponGeos[1], .5, 1.24, -.6); a.gun.material = gunMat(); a.jab = 1; a.lsw = 0; a.chute = add(chuteGeo, 0, 0, 0); a.w = 1;
   a.pose = (yaw, pitch, w, speed, t, chute, swing, air) => {
     root.rotation.y = yaw; a.head.rotation.x = pitch * .7;
     if (a.w !== w) { a.w = w; a.gun.geometry = weaponGeos[w]; }
@@ -331,8 +335,12 @@ function makeAvatar(color, hat) {
     a.lL.rotation.x = air ? .5 : s; a.lR.rotation.x = air ? -.3 : -s; a.chute.visible = chute;
     if (chute) { a.aL.rotation.set(2.9, 0, .25); a.aR.rotation.set(2.9, 0, -.25); a.gun.visible = false; return; }
     a.gun.visible = true;
-    if (!w) { const q = swing > 0 ? 2.4 - swing * 2.6 : .9; a.aR.rotation.set(q, 0, 0); a.aL.rotation.set(-s, 0, 0); a.gun.position.set(.55, 1.34 - Math.cos(q) * .55, -Math.sin(q) * .6); a.gun.rotation.set(q - .7, 0, 0); }
-    else { a.aR.rotation.set(1.45 + pitch, 0, 0); a.aL.rotation.set(1.4 + pitch, -.75, 0); a.gun.rotation.set(pitch, 0, 0); a.gun.position.set(.42, 1.3 + Math.sin(pitch) * .6, -.62 * Math.cos(pitch) + (swing > 0 ? .1 : 0)); }
+    const W = WEAPONS[w], st = W.style, k = Math.max(0, swing) / .4; if (swing > a.lsw) a.jab *= -1; a.lsw = swing;
+    if (st === 'fist') { const j = Math.sin(k * Math.PI) * a.jab; a.aR.rotation.set(1.5 + pitch, .3 * j, 0); a.aL.rotation.set(1.5 + pitch, .3 * j, 0); a.aR.position.z = -.24 * Math.max(0, j); a.aL.position.z = -.24 * Math.max(0, -j); a.gun.position.set(0, 1.32 + Math.sin(pitch) * .6, -.6); a.gun.rotation.set(pitch, .55 * j, 0); return; }
+    a.aR.position.z = a.aL.position.z = 0;
+    if (st === 'slam') { const q = swing > 0 ? .55 + k * k * 2.3 : 1.15; a.aR.rotation.set(q, 0, 0); a.aL.rotation.set(q, -.55, 0); a.gun.position.set(.42, 1.34 - Math.cos(q) * .55, -Math.sin(q) * .6); a.gun.rotation.set(q - (swing > 0 ? 1.2 : .45), 0, 0); }
+    else if (W.melee) { const q = swing > 0 ? 2.4 - swing * 2.6 : .9; a.aR.rotation.set(q, 0, 0); a.aL.rotation.set(-s, 0, 0); a.gun.position.set(.55, 1.34 - Math.cos(q) * .55, -Math.sin(q) * .6); a.gun.rotation.set(q - .7, 0, 0); }
+    else { a.aR.rotation.set(1.45 + pitch, 0, 0); a.aL.rotation.set(1.4 + pitch, st === 'dual' ? 0 : -.75, 0); a.gun.rotation.set(pitch, 0, 0); a.gun.position.set(.42, 1.3 + Math.sin(pitch) * .6, -.62 * Math.cos(pitch) + (swing > 0 ? .1 : 0)); }
   };
   return a;
 }
