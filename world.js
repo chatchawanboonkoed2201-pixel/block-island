@@ -6,35 +6,36 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 function makeWorld(kind) {
   const vis = [], solid = [], loot = [], taken = [];
   const places = kind ? [
-    ['โบสถ์บนเนิน', -52, 8], ['ถนนใหญ่', 0, 0], ['ย่านบ้านแน่น', 33, 1], ['แถวบ้านริมถนน', -21, 20], ['โกดัง', 35, 48], ['ปั๊มน้ำมัน', 11, -53],
-    ['สนามเพลาะ', -22, 58], ['ทุ่งข้าวสาลี', -37, 32], ['บ้านไร่', -48, 44], ['หอน้ำ', 54, 6]] : [
+    ['โบสถ์บนเนิน', -52, 14], ['ถนนใหญ่', 0, 0], ['ย่านหลังคาแดง', 35, -14], ['แถวหลังคาฟ้า', -18, -12], ['บ้านแดงฝั่งใต้', 22, 42], ['โรงเก็บของ', 22, -49],
+    ['ซากอาคารเก่า', -44, -48], ['ทุ่งข้าวสาลี', -50, 45], ['ถังน้ำ', 19, 20], ['ชายเมือง', 57, 4]] : [
     ['โรงเรียน', 0, -44], ['ตลาดนัด', 42, 6], ['ท่าเรือ', 4, 60], ['หมู่บ้าน', -46, 14],
     ['เขาหิน', -42, -42], ['ทุ่งนา', 42, -42], ['ศาลากลาง', 0, 6], ['หอคอย', 42, 44]];
   const rnd = rngOf(77);
 
   // x,z = กลางกล่อง, y = ฐานกล่อง
   function box(x, y, z, w, h, d, c, o = {}) {
-    vis.push({ x, y: y + h / 2, z, w, h, d, c, ry: o.ry || 0, rz: o.rz || 0, hide: o.hide, shape: o.shape });
+    vis.push({ x, y: y + h / 2, z, w, h, d, c, ry: o.ry || 0, rz: o.rz || 0, hide: o.hide, shape: o.shape, surf: o.surf });
     if (o.solid !== false) solid.push([x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2]);
   }
   const deco = (x, y, z, w, h, d, c, o = {}) => box(x, y, z, w, h, d, c, { ...o, solid: false });
   // หลังคา: เดินบนขั้นบันไดเดิมได้ แต่วาดเป็นหลังคาจั่วเรียบ
-  function roofing(x, y, z, w, d, n, t, c1, c2, w2 = 0) {
-    for (let i = 0; i < n; i++) box(x, y + i * t, z, w - i * w2, t, d * (1 - i / n), i % 2 ? c2 : c1, { hide: true });
-    vis.push({ x, y: y + t * (n + 1) / 2, z, w, h: t * (n + 1), d: d * (1 + 1 / n), c: c1, ry: 0, rz: 0, shape: 'gable', surf: 5 });
+  function roofing(x, y, z, w, d, n, t, c1, c2, w2 = 0, style = 'gable') {
+    const gz = style === 'gz', hip = style === 'hip', H = t * (n + 1), o = { hide: true };
+    for (let i = 0; i < n; i++) box(x, y + i * t, z, hip ? w * (1 - .6 * i / n) : gz ? w * (1 - i / n) : w - i * w2, t, gz ? d : d * (1 - i / n), i % 2 ? c2 : c1, o);
+    vis.push({ x, y: y + H / 2, z, w: gz ? d : hip ? w * 1.06 : w, h: H, d: (gz ? w : d) * (1 + 1 / n), c: c1, ry: gz ? Math.PI / 2 : 0, rz: 0, shape: hip ? 'hip' : 'gable', surf: 5 });
   }
   const reserve = (x, z, w, d) => taken.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
 
   // กำแพงมีช่อง: ax 'x' ยาวตามแกน x
-  function wall(ax, x, z, y, len, h, c, gap) {
-    const T = .4, put = (o, yy, l, hh) => l > .05 && hh > .05 &&
-      (ax === 'x' ? box(x + o, yy, z, l, hh, T, c) : box(x, yy, z + o, T, hh, l, c));
+  function wall(ax, x, z, y, len, h, c, gap, T = .4) {
+    const put = (o, yy, l, hh) => l > .05 && hh > .05 &&
+      (ax === 'x' ? box(x + o, yy, z, l, hh, T, c, T > .5 ? { surf: 12 } : {}) : box(x, yy, z + o, T, hh, l, c, T > .5 ? { surf: 12 } : {}));
     if (!gap) return put(0, y, len, h);
     const [w, a, b] = gap, s = (len - w) / 2;
     put(-(w + s) / 2, y, s, h); put((w + s) / 2, y, s, h);
     put(0, y, w, a); put(0, y + b, w, h - b);
   }
-  function house(x, z, w, d, c, roof, door) {
+  function house(x, z, w, d, c, roof, door, style) {
     const h = 3.3, y = .4, D = [2.2, 0, 2.6], W = [2.2, 1.15, 2.4];
     reserve(x, z, w + 4, d + 4);
     box(x, 0, z, w + .6, y, d + .6, '#b98a57');
@@ -42,7 +43,7 @@ function makeWorld(kind) {
     wall('x', x, z + d / 2 - .2, y, w, h, c, door === 's' ? D : W);
     wall('z', x - w / 2 + .2, z, y, d - .8, h, c, door === 'w' ? D : W);
     wall('z', x + w / 2 - .2, z, y, d - .8, h, c, door === 'e' ? D : W);
-    roofing(x, y + h, z, w + 1.6, d + 1.6, 5, .6, roof[0], roof[1]);
+    roofing(x, y + h, z, w + 1.6, d + 1.6, 5, .6, roof[0], roof[1], 0, style);
     box(x - w / 2 + 1.2, y, z - d / 2 + 1.2, 1.2, .9, 1.2, '#d9a05b');
     loot.push([x, y, z], [x + w / 2 - 1.5, y, z + d / 2 - 1.5]);
   }
@@ -82,7 +83,7 @@ function makeWorld(kind) {
     box(x, .3, z + 1.2, 1.9, 1.5, 2.6, '#fff'); box(x, 1.8, z + 1.2, 2.3, .2, 3.2, '#f0382b');
   }
 
-  if (kind) buildTown({ roofing, box, deco, wall, house, crate, reserve, loot, taken, rnd });
+  let dirt = null; if (kind) dirt = buildTown({ roofing, box, deco, wall, house, crate, reserve, loot, taken, rnd });
   else {
   // พื้นเกาะ
   const road = (x, z) => Math.abs(x) < 3 && Math.abs(z) < 62 || Math.abs(z - 6) < 3 && Math.abs(x) < 62;
@@ -212,25 +213,24 @@ function makeWorld(kind) {
   // ภาพ
   function build(top) {
     const scene = new THREE.Group(); top.add(scene);
-    for (const m of sceneryMeshes(vis, solid)) scene.add(m);
-    if (kind) { const f = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: natural('#93b04c', 1).multiplyScalar(.8) })); f.rotation.x = -Math.PI / 2; f.position.y = -.06; f.receiveShadow = true; scene.add(f); }
+    for (const m of sceneryMeshes(vis, solid, dirt)) scene.add(m);
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), seaMaterial()); sea.rotation.x = -Math.PI / 2; sea.position.y = -1; sea.visible = !kind; scene.add(sea);
-    const grass = grassField(vis, mapCanvas(800), matchMedia('(pointer:coarse)').matches ? 9000 : 16000); scene.add(grass);
+    const grass = grassField(vis, dirt, mapCanvas(800), matchMedia('(pointer:coarse)').matches ? 9000 : 16000); scene.add(grass);
     return { sea, group: scene, grass };
   }
   // แผนที่ย่อ
   function mapCanvas(S = 360) {
     const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), k = S / 200;
     g.fillStyle = kind ? '#8fab49' : '#19a7cc'; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2); g.scale(k, k);
-    [...vis].filter(b => b.shape !== 'gable' && b.y + b.h / 2 < 40 && b.w * b.d > .9 && Math.hypot(b.x, b.z) < 98).sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2).forEach(b => { g.save(); g.translate(b.x, b.z); g.rotate(-b.ry); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.d / 2, b.w + .1, b.d + .1); g.restore(); });
+    [...vis].filter(b => b.shape !== 'gable' && b.shape !== 'hip' && b.shape !== 'spire' && b.y + b.h / 2 < 40 && b.w * b.d > .9 && Math.hypot(b.x, b.z) < 98).sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2).forEach(b => { g.save(); g.translate(b.x, b.z); g.rotate(-b.ry); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.d / 2, b.w + .1, b.d + .1); g.restore(); });
     return c;
   }
   return {
     hit, ray, rayBox, build, mapCanvas, loot, places, solid, vis, pier: !kind,
-    cars: kind ? [[2, 14, 0], [2, -20, Math.PI], [-24, 0, 1.57], [33, 0, -1.57], [16, -53, 1.57], [-2, 56, 0]] : [[0, 27, 0], [-24, 6, 1.57], [25, 6, -1.57], [0, -24, 3.14], [0, 48, 0], [-50, 6, 1.57]],
+    cars: kind ? [[1.8, 14, 0], [-1.8, -20, Math.PI], [-26, -8, 0], [35, 9, -1.57], [56, -30, 0], [-1.8, 56, 0]] : [[0, 27, 0], [-24, 6, 1.57], [25, 6, -1.57], [0, -24, 3.14], [0, 48, 0], [-50, 6, 1.57]],
   };
 }
-const MAPS = [{ n: 'เกาะไทย', d: 'ศาลา โรงเรียน ตลาด ท่าเรือ', sky: '#8fdcf5' }, { n: 'โพชินกิบล็อก', d: 'เมืองบ้านแน่น โบสถ์ ทุ่งข้าว', sky: '#a9d8ea' }];
+const MAPS = [{ n: 'เกาะไทย', d: 'ศาลา โรงเรียน ตลาด ท่าเรือ', sky: '#8fdcf5' }, { n: 'โพชินกิบล็อก', d: 'บ้านหลังคาแดงฟ้า โบสถ์บนเนิน', sky: '#a9d8ea' }];
 const WORLDS = window.THREE ? [makeWorld(0), makeWorld(1)] : [];
 let World = WORLDS[0];
 

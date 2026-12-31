@@ -8,14 +8,14 @@ const SURF = {}, surf = (t, s) => s.split(' ').forEach(c => { SURF['#' + c] = t;
 surf(1, '62c04a 5ab845 6ac850 93b04c 8aa746 9cb955 86a243 7d993e 8fac49 a3d65c');
 surf(2, 'f7dc8a f3d47c fbe29a e8c98f e2c186 edd09a b39668 c9a545 c19d3e d1ae4d b7a06e c6af7c');
 surf(3, '858b93');
-surf(4, '8a5a33 b98a57 d9a05b d9973f a8692a 9c6b3c b07c48 c78b52 a8764a 9b6b40 7a4f2d b9854e 7a4a21 e3bd55 f1efe8');
+surf(4, 'a58d6d 8a5a33 b98a57 d9a05b d9973f a8692a 9c6b3c b07c48 c78b52 a8764a 9b6b40 7a4f2d b9854e 7a4a21 e3bd55 f1efe8');
 surf(5, 'e8542f c9421f 2b7fc4 1f659f a5452f 8c3826 50759a 456686 6b7076 5c6167 46806f 3b6e5f ffb01f a8703f e3b550');
-surf(6, 'd19a76 c9563c b9805c 8c4a38 ffd6a5 ffe0c2');
-surf(7, 'ffe9b3 ffd98a a5e3d8 ffc2d1 fff3b0 cdb4f6 b9e4ff e4d6b8 c3cdd1 b3c2a2 e6bf8f d8d3c8 f3ede0 e4e8ea 7f9db3');
+surf(6, '8a4640 d19a76 c9563c b9805c 8c4a38 ffd6a5 ffe0c2');
+surf(7, '8fb2cc e2d3ae a9c2d2 d8c7a4 ffe9b3 ffd98a a5e3d8 ffc2d1 fff3b0 cdb4f6 b9e4ff e4d6b8 c3cdd1 b3c2a2 e6bf8f d8d3c8 f3ede0 e4e8ea 7f9db3');
 surf(8, 'd8cfbb cbbfa6 d8d2c4 c9c2b2 b8b0a0 8d99a6 9aa6b2 a7b3be 7b8794 a7abb0 969ba1 9a8f7e a3a8ae b3b8bd');
 surf(9, '2f9e44 51b848 46b34a 3f7d47 356e3e c3b13c d1c04a c9e265 d9b44a f0d070');
 // สีจริงของธรรมชาติ ผสมกับสีเดิมตามน้ำหนัก
-const NAT = { 1: ['#5f703c', .88], 2: ['#b89a68', .45], 3: ['#4c4f54', .85], 4: ['#8a6238', .4], 5: ['#7d4a38', .22], 6: ['#a86a4c', .45], 7: ['#d6cbb6', .42], 8: ['#98958c', .5], 9: ['#486c2a', .55] };
+const NAT = { 1: ['#5f703c', .88], 2: ['#b89a68', .45], 3: ['#4c4f54', .85], 4: ['#8a6238', .4], 5: ['#7d4a38', .22], 6: ['#a86a4c', .45], 7: ['#d6cbb6', .42], 8: ['#98958c', .5], 9: ['#48622c', .76], 11: ['#5f703c', .88], 12: ['#8f8c94', .3] };
 const LEAF2 = new Set(['#c3b13c', '#d1c04a', '#d9b44a', '#f0d070']);
 function surfOf(b) {
   let t = SURF[b.c] || 0; const flat = b.h < 1 && b.w > 3;
@@ -53,11 +53,11 @@ function detailTexture() {
   const t = new THREE.DataArrayTexture(out, N, N, L); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = matchMedia('(pointer:coarse)').matches ? 2 : 4; t.needsUpdate = true; return t;
 }
 // เงาจางที่โคนตึกและต้นไม้ คำนวณจากผังของแมพ
-function groundShade(solid) {
+function groundShade(solid, dirt) {
   const N = 256, a = new Float32Array(N * N), k = N / 200;
   for (const b of solid) if (b[1] < .6 && b[4] - b[1] > .8) for (let y = Math.max(0, (b[2] + 100) * k | 0); y <= Math.min(N - 1, (b[5] + 100) * k); y++) for (let x = Math.max(0, (b[0] + 100) * k | 0); x <= Math.min(N - 1, (b[3] + 100) * k); x++) a[y * N + x] = 1;
   const t = new Float32Array(N * N); for (let p = 0; p < 2; p++) { for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (let i = -2; i <= 2; i++) s += a[y * N + clamp(x + i, 0, N - 1)]; t[y * N + x] = s / 5; } for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (let i = -2; i <= 2; i++) s += t[clamp(y + i, 0, N - 1) * N + x]; a[y * N + x] = s / 5; } }
-  const o = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { o[i * 4] = 255 * (1 - Math.min(1, a[i] * 1.2) * .55); o[i * 4 + 3] = 255; } const x = new THREE.DataTexture(o, N, N); x.minFilter = x.magFilter = THREE.LinearFilter; x.needsUpdate = true; return x;
+  const o = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { o[i * 4] = 255 * (1 - Math.min(1, a[i] * 1.2) * .55); o[i * 4 + 1] = dirt ? 255 * dirt((i % N + .5) / k - 100, ((i / N | 0) + .5) / k - 100) : 0; o[i * 4 + 3] = 255; } const x = new THREE.DataTexture(o, N, N); x.minFilter = x.magFilter = THREE.LinearFilter; x.needsUpdate = true; return x;
 }
 let detailTex;
 function worldMaterial(shade) {
@@ -71,9 +71,11 @@ function worldMaterial(shade) {
       precision highp sampler2DArray;uniform sampler2DArray det;uniform sampler2D shd;varying vec3 vW,vN,vL,vS;varying float vT;vec4 gD;vec3 gN;
       float scaleOf(float t){return t<.5?3.:t<1.5?3.2:t<2.5?4.:t<3.5?4.:t<4.5?2.:t<5.5?2.6:t<6.5?2.4:t<7.5?4.:t<8.5?4.5:1.7;}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      {float T=floor(vT+.5);vec3 a=abs(vN),N=normalize(vN);vec2 uv;vec3 tx,ty;
+      {float T0=floor(vT+.5),T=T0;vec3 a=abs(vN),N=normalize(vN);vec2 uv;vec3 tx,ty;
       if(a.y>=a.x&&a.y>=a.z){uv=vW.xz;tx=vec3(1.,0.,0.);ty=vec3(0.,0.,1.);}else if(a.x>a.z){uv=vW.zy;tx=vec3(0.,0.,1.);ty=vec3(0.,1.,0.);}else{uv=vW.xy;tx=vec3(1.,0.,0.);ty=vec3(0.,1.,0.);}
-      uv/=scaleOf(T);gD=texture(det,vec3(uv,T));vec2 b=(gD.rg-.5)*2.;float tone=gD.b*1.25;
+      if(T0>11.5)T=6.;else if(T0>10.5){T=a.y>.5?1.:8.;if(T>2.)diffuseColor.rgb=vec3(.27,.24,.2);}else if(T0>9.5)T=1.;
+      uv/=T0>11.5?4.6:scaleOf(T);gD=texture(det,vec3(uv,T));
+      if(T0>9.5&&T0<10.5){vec4 so=texture(det,vec3(vW.xz/4.,2.));float dm=smoothstep(.4,.62,texture2D(shd,(vW.xz+100.)/200.).g+(so.b-.55)*.7+(gD.b-.6)*.25);gD=mix(gD,so,dm);diffuseColor.rgb=mix(vec3(.15,.165,.06),vec3(.36,.262,.165),dm);T=dm>.5?2.:1.;}vec2 b=(gD.rg-.5)*2.;float tone=gD.b*1.25;
       if(T>.5&&T<3.5||T>7.5){
 #ifdef HQ
 float big=texture(det,vec3(uv*.137+.31,2.)).b*1.25;
@@ -83,7 +85,7 @@ float big=.9;
 tone*=.55+big*.52;if(T<1.5)diffuseColor.rgb*=mix(vec3(1.18,1.02,.72),vec3(.86,1.02,.92),smoothstep(.75,1.05,big));}
       float fade=clamp(1.25-length(fwidth(uv))*7.,.25,1.);
       gN=normalize(N+(tx*b.x+ty*b.y)*fade);
-      if(T<.5||T>3.5&&T<8.5){vec3 e=(.5-abs(vL))*vS,n=step(.9,a);e+=n*9.;vec3 k=smoothstep(vec3(.07),vec3(0.),e)*sign(vL);gN=normalize(gN+k*.9*fade);tone*=1.+.12*max(k.y,0.)-.1*max(-k.y,0.);}
+      if(T<.5||T>3.5&&T<8.5&&T0<10.5){vec3 e=(.5-abs(vL))*vS,n=step(.9,a);e+=n*9.;vec3 k=smoothstep(vec3(.07),vec3(0.),e)*sign(vL);gN=normalize(gN+k*.9*fade);tone*=1.+.12*max(k.y,0.)-.1*max(-k.y,0.);}
       if(a.y<.5)tone*=mix(.62,1.,smoothstep(-.1,1.3,vW.y));
       
 if(vW.y<.7&&vN.y>.5)tone*=texture2D(shd,(vW.xz+100.)/200.).r;
@@ -128,9 +130,9 @@ function seaMaterial() {
 }
 
 /* ---------- ใบหญ้า ---------- */
-function grassField(vis, img, n) {
-  const S = img.width, px = img.getContext('2d').getImageData(0, 0, S, S).data, k = S / 200, greens = new Set(['62c04a', '5ab845', '6ac850', '93b04c', '8aa746', '9cb955']);
-  const isG = (x, z) => { const i = ((z + 100) * k | 0) * S + ((x + 100) * k | 0) << 2; return greens.has([px[i], px[i + 1], px[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); };
+function grassField(vis, dirt, img, n) {
+  const S = img.width, px = img.getContext('2d').getImageData(0, 0, S, S).data, k = S / 200, greens = new Set(['62c04a', '5ab845', '6ac850', '93b04c', '8aa746', '9cb955', '8c9150', '858b4b', '949956', 'b39c78', 'ac9470', 'baa480']);
+  const isG = (x, z) => { if (dirt && Math.hypot(x + 53, z) > 18 && dirt(x, z) > .42) return false; const i = ((z + 100) * k | 0) * S + ((x + 100) * k | 0) << 2; return greens.has([px[i], px[i + 1], px[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); };
   const g = new THREE.BufferGeometry(), P = [], U = []; for (let i = 0; i < 5; i++) { const a = i * 2.4, x = Math.cos(a) * .16, z = Math.sin(a) * .16, c = Math.cos(a * 1.7) * .035, s = Math.sin(a * 1.7) * .035, h = .75 + (i * .37 % 1) * .5; P.push(x - c, 0, z - s, x + c, 0, z + s, x * 1.7, h, z * 1.7); U.push(0, 0, 1); }
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('tip', new THREE.Float32BufferAttribute(U, 1));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
@@ -152,13 +154,17 @@ const SHAPES = {
   blob: () => { const g = new THREE.IcosahedronGeometry(.5, 2), p = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = v.clone().normalize(), k = 1.2 + .17 * Math.sin(n.x * 5.1 + n.y * 3.3) * Math.cos(n.z * 4.7 + n.x * 2.) + .07 * Math.sin(n.y * 11 + n.z * 9); v.multiplyScalar(k); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); const q = g.attributes.normal; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); q.setXYZ(i, q.getX(i) * .45 + v.x * .55, q.getY(i) * .45 + v.y * .55, q.getZ(i) * .45 + v.z * .55); } return g; },
   cone: () => { const g = new THREE.CylinderGeometry(.08, .68, 1.5, 9, 1); g.translate(0, .12, 0); return g; },
   wheat: () => { const P = [], N = []; for (let i = 0; i < 11; i++) { const a = i * 2.4, q = .12 + (i % 4) * .13, x = Math.cos(a) * q, z = Math.sin(a) * q, h = .75 + (i * .37 % 1) * .4, lx = Math.cos(a) * .12, lz = Math.sin(a) * .12, r = [[1, 0], [-.5, .87], [-.5, -.87]]; for (const [y0, r0, y1, r1] of [[0, .014, h * .72, .014], [h * .72, .045, h, .012]]) for (let k = 0; k < 3; k++) { const A = r[k], B = r[(k + 1) % 3], p = (y, w, u) => [x + lx * y + u[0] * w, y - .5, z + lz * y + u[1] * w], a0 = p(y0, r0, A), b0 = p(y0, r0, B), a1 = p(y1, r1, A), b1 = p(y1, r1, B); P.push(...a0, ...a1, ...b0, ...b0, ...a1, ...b1); for (let j = 0; j < 6; j++) N.push(A[0] + B[0], 1.2, A[1] + B[1]); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g; },
+  hip: () => { const g = new THREE.BufferGeometry(), a = [-.5, -.5, -.5], b = [.5, -.5, -.5], c = [.5, -.5, .5], d = [-.5, -.5, .5], e = [-.19, .5, 0], f = [.19, .5, 0]; g.setAttribute('position', new THREE.Float32BufferAttribute([d, c, f, d, f, e, b, a, e, b, e, f, a, d, e, c, b, f, a, b, c, a, c, d].flat(), 3)); g.computeVertexNormals(); return g; },
+  cyl: () => new THREE.CylinderGeometry(.541, .541, 1, 8).rotateY(TAU / 16).toNonIndexed(),
+  dome: () => new THREE.CylinderGeometry(.06, .541, 1, 8).rotateY(TAU / 16),
+  spire: () => { const g = new THREE.CylinderGeometry(0, .707, 1, 4).rotateY(TAU / 8).toNonIndexed(); g.computeVertexNormals(); return g; },
   gable: () => { const g = new THREE.BufferGeometry(), a = [-.5, -.5, -.5], b = [.5, -.5, -.5], c = [.5, -.5, .5], d = [-.5, -.5, .5], e = [-.5, .5, 0], f = [.5, .5, 0]; g.setAttribute('position', new THREE.Float32BufferAttribute([d, c, f, d, f, e, b, a, e, b, e, f, a, d, e, c, b, f, a, b, c, a, c, d].flat(), 3)); g.computeVertexNormals(); return g; },
 };
-function sceneryMeshes(vis, solid) {
-  const mat = worldMaterial(groundShade(solid)), o = new THREE.Object3D(), out = [];
+function sceneryMeshes(vis, solid, dirt) {
+  const mat = worldMaterial(groundShade(solid, dirt)), o = new THREE.Object3D(), out = [];
   for (const kind in SHAPES) {
     const l = vis.filter(b => !b.hide && (b.shape || 'box') === kind); if (!l.length) continue; const g = SHAPES[kind](), im = new THREE.InstancedMesh(g, mat, l.length), T = new Float32Array(l.length);
-    l.forEach((b, i) => { const t = T[i] = b.surf ?? surfOf(b); o.position.set(b.x, b.y, b.z); o.rotation.set(0, b.ry + (kind !== 'box' && kind !== 'gable' ? b.x * 7 : 0), b.rz, 'YXZ'); o.scale.set(b.w, b.h, b.d); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, natural(b.c, t)); });
+    l.forEach((b, i) => { const t = T[i] = b.surf ?? surfOf(b); o.position.set(b.x, b.y, b.z); o.rotation.set(0, b.ry + (kind === 'blob' || kind === 'cone' || kind === 'wheat' ? b.x * 7 : 0), b.rz, 'YXZ'); o.scale.set(b.w, b.h, b.d); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, natural(b.c, t)); });
     g.setAttribute('aT', new THREE.InstancedBufferAttribute(T, 1)); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.world = 1; out.push(im);
   }
   return out;
@@ -168,7 +174,7 @@ function shapeUp(vis) {
   for (const b of vis) {
     if (['#2f9e44', '#46b34a', '#c3b13c', '#d1c04a'].includes(b.c) && b.w === b.d && b.w > 1.2 && b.h < 4) { b.shape = 'blob'; b.h *= 1.25; b.surf = 9; }
     else if (['#3f7d47', '#356e3e'].includes(b.c)) { b.shape = 'cone'; b.surf = 9; }
-    else if (['#86a243', '#7d993e', '#8fac49'].includes(b.c)) { if (b.y > 2) b.hide = true; else { b.shape = 'blob'; b.h = 24; b.y = -5; b.surf = 1; } }
+    else if (['#86a243', '#7d993e', '#8fac49'].includes(b.c)) { if (b.y > 2) b.hide = true; else { b.shape = 'blob'; b.h = 24; b.y = -5; b.surf = 10; } }
     if (b.c === '#d9b44a' || b.c === '#c9e265') { b.shape = 'wheat'; b.surf = 0; b.w = b.d = 1.5; b.h *= 1.25; b.y += .1; } if (b.c === '#f0d070') b.hide = true;
     b.solidTop = b.h === 1 && b.w > 15 && ['#8aa746', '#93b04c'].includes(b.c);
   }
