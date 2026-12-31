@@ -14,10 +14,15 @@ function makeWorld(kind) {
 
   // x,z = กลางกล่อง, y = ฐานกล่อง
   function box(x, y, z, w, h, d, c, o = {}) {
-    vis.push({ x, y: y + h / 2, z, w, h, d, c, ry: o.ry || 0, rz: o.rz || 0 });
+    vis.push({ x, y: y + h / 2, z, w, h, d, c, ry: o.ry || 0, rz: o.rz || 0, hide: o.hide, shape: o.shape });
     if (o.solid !== false) solid.push([x - w / 2, y, z - d / 2, x + w / 2, y + h, z + d / 2]);
   }
   const deco = (x, y, z, w, h, d, c, o = {}) => box(x, y, z, w, h, d, c, { ...o, solid: false });
+  // หลังคา: เดินบนขั้นบันไดเดิมได้ แต่วาดเป็นหลังคาจั่วเรียบ
+  function roofing(x, y, z, w, d, n, t, c1, c2, w2 = 0) {
+    for (let i = 0; i < n; i++) box(x, y + i * t, z, w - i * w2, t, d * (1 - i / n), i % 2 ? c2 : c1, { hide: true });
+    vis.push({ x, y: y + t * (n + 1) / 2, z, w, h: t * (n + 1), d: d * (1 + 1 / n), c: c1, ry: 0, rz: 0, shape: 'gable', surf: 5 });
+  }
   const reserve = (x, z, w, d) => taken.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
 
   // กำแพงมีช่อง: ax 'x' ยาวตามแกน x
@@ -37,8 +42,7 @@ function makeWorld(kind) {
     wall('x', x, z + d / 2 - .2, y, w, h, c, door === 's' ? D : W);
     wall('z', x - w / 2 + .2, z, y, d - .8, h, c, door === 'w' ? D : W);
     wall('z', x + w / 2 - .2, z, y, d - .8, h, c, door === 'e' ? D : W);
-    const n = 5;
-    for (let i = 0; i < n; i++) box(x, y + h + i * .6, z, w + 1.6, .6, (d + 1.6) * (1 - i / n), i % 2 ? roof[1] : roof[0]);
+    roofing(x, y + h, z, w + 1.6, d + 1.6, 5, .6, roof[0], roof[1]);
     box(x - w / 2 + 1.2, y, z - d / 2 + 1.2, 1.2, .9, 1.2, '#d9a05b');
     loot.push([x, y, z], [x + w / 2 - 1.5, y, z + d / 2 - 1.5]);
   }
@@ -78,7 +82,7 @@ function makeWorld(kind) {
     box(x, .3, z + 1.2, 1.9, 1.5, 2.6, '#fff'); box(x, 1.8, z + 1.2, 2.3, .2, 3.2, '#f0382b');
   }
 
-  if (kind) buildTown({ box, deco, wall, house, crate, reserve, loot, taken, rnd });
+  if (kind) buildTown({ roofing, box, deco, wall, house, crate, reserve, loot, taken, rnd });
   else {
   // พื้นเกาะ
   const road = (x, z) => Math.abs(x) < 3 && Math.abs(z) < 62 || Math.abs(z - 6) < 3 && Math.abs(x) < 62;
@@ -86,14 +90,14 @@ function makeWorld(kind) {
     const x = i * 4, z = j * 4, r = Math.hypot(x, z) + Math.sin(Math.atan2(z, x) * 5) * 2.4;
     if (r > 87) continue;
     const g = ['#62c04a', '#5ab845', '#6ac850'], s = ['#f7dc8a', '#f3d47c', '#fbe29a'], k = rnd() * 3 | 0;
-    deco(x, -3, z, 4, 3, 4, r > 72 ? s[k] : road(x, z) ? ['#e8c98f', '#e2c186', '#edd09a'][k] : g[k]);
+    deco(x, -3, z, 4.01, 3, 4.01, r > 72 ? s[k] : road(x, z) ? ['#e8c98f', '#e2c186', '#edd09a'][k] : g[k]);
   }
 
   // ศาลากลาง
   reserve(0, 6, 18, 18);
   box(0, 0, 6, 13, .5, 13, '#d8cfbb'); box(0, .5, 6, 11, .5, 11, '#cbbfa6');
   for (const a of [-4.6, 4.6]) for (const b of [-4.6, 0, 4.6]) box(a, 1, 6 + b, .7, 3.6, .7, '#f0382b');
-  for (let i = 0; i < 6; i++) box(0, 4.6 + i * .6, 6, 12.6 - i * .9, .6, 12.6 * (1 - i / 6), i % 2 ? '#ffb01f' : '#e8542f');
+  roofing(0, 4.6, 6, 12.6, 12.6, 6, .6, '#e8542f', '#ffb01f', .9);
   for (const a of [-5.8, 5.8]) { deco(a, 5.2, 6, .4, 3.6, .5, '#ffd21f'); deco(a, 8.6, 6, .4, .9, .9, '#ffd21f'); }
   loot.push([0, 1, 6], [3, 1, 9], [-3, 1, 3]);
   tuktuk(9, -2, '#1c7ed6'); tuktuk(-9, 14, '#e64980', 1); tuktuk(14, 14, '#2f9e44', 1);
@@ -179,6 +183,7 @@ function makeWorld(kind) {
 
   }
 
+  shapeUp(vis);
   // ตารางค้นหาการชน
   const G = new Map(), C = 6;
   solid.forEach((b, i) => { for (let a = Math.floor((b[0] - R) / C); a <= Math.floor((b[3] + R) / C); a++) for (let c = Math.floor((b[2] - R) / C); c <= Math.floor((b[5] + R) / C); c++) { const k = a * 1000 + c; G.has(k) ? G.get(k).push(b) : G.set(k, [b]); } });
@@ -207,41 +212,17 @@ function makeWorld(kind) {
   // ภาพ
   function build(top) {
     const scene = new THREE.Group(); top.add(scene);
-    const m = new THREE.MeshLambertMaterial();
-    m.onBeforeCompile = s => {
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vUp;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;vUp=normalize(mat3(instanceMatrix)*normal).y;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;varying float vUp;')
-        .replace('#include <color_fragment>', `#include <color_fragment>
-        if(vUp>.98){vec2 g=fract(vW.xz)-.5;float d=length(g),w=fwidth(vW.x)+fwidth(vW.z),f=clamp(1.3-w*2.2,0.,1.);
-          float ring=smoothstep(.36,.31,d)-smoothstep(.28,.23,d);
-          diffuseColor.rgb*=1.+f*(smoothstep(.31,.28,d)*.07-ring*dot(normalize(g+.0001),vec2(.7,.7))*.24);}`);
-    };
-    const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m, vis.length), o = new THREE.Object3D(), c = new THREE.Color();
-    vis.forEach((b, i) => { o.position.set(b.x, b.y, b.z); o.rotation.set(0, b.ry, b.rz, 'YXZ'); o.scale.set(b.w, b.h, b.d); o.updateMatrix(); im.setMatrixAt(i, o.matrix); im.setColorAt(i, c.set(b.c)); });
-    im.castShadow = im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
-
-    if (kind) { const f = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: '#8fab49' })); f.rotation.x = -Math.PI / 2; f.position.y = -.06; scene.add(f); }
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 } },
-      vertexShader: 'varying vec3 w;void main(){w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
-      fragmentShader: `varying vec3 w;uniform float t;float h(vec2 p){return fract(sin(dot(p,vec2(12.9,78.2)))*43758.5);}
-      void main(){float a=atan(w.z,w.x),r=length(w.xz)+sin(a*5.)*2.4;vec3 c=mix(vec3(.36,.86,.86),vec3(.05,.62,.79),smoothstep(84.,125.,r));
-      float n=h(floor(w.xz/2.));c+=.07*step(.8,sin(n*6.3+t*.9))*smoothstep(260.,60.,length(w.xz-cameraPosition.xz));
-      c=mix(c,vec3(1.),smoothstep(1.6,0.,abs(r-91.-sin(t*.8+a*9.)*1.2))*.7);
-      gl_FragColor=vec4(mix(c,vec3(.561,.863,.961),smoothstep(110.,330.,distance(w,cameraPosition))),1.);}` }));
-    sea.rotation.x = -Math.PI / 2; sea.position.y = -1; sea.visible = !kind; scene.add(sea);
-
-    const cl = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', fog: false }), 60), r = rngOf(5);
-    for (let i = 0; i < 20; i++) { const a = r() * TAU, q = 110 + r() * 110, x = Math.cos(a) * q, z = Math.sin(a) * q, y = 48 + r() * 30; for (let k = 0; k < 3; k++) { o.position.set(x + (k - 1) * 9, y + (k === 1 ? 2 : 0), z + (k - 1) * 3); o.rotation.set(0, 0, 0); o.scale.set(14, k === 1 ? 7 : 4, 10); o.updateMatrix(); cl.setMatrixAt(i * 3 + k, o.matrix); } }
-    cl.frustumCulled = false; scene.add(cl);
-    return { sea, group: scene };
+    for (const m of sceneryMeshes(vis, solid)) scene.add(m);
+    if (kind) { const f = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshLambertMaterial({ color: natural('#93b04c', 1).multiplyScalar(.8) })); f.rotation.x = -Math.PI / 2; f.position.y = -.06; f.receiveShadow = true; scene.add(f); }
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), seaMaterial()); sea.rotation.x = -Math.PI / 2; sea.position.y = -1; sea.visible = !kind; scene.add(sea);
+    const grass = grassField(vis, mapCanvas(800), matchMedia('(pointer:coarse)').matches ? 9000 : 16000); scene.add(grass);
+    return { sea, group: scene, grass };
   }
   // แผนที่ย่อ
   function mapCanvas(S = 360) {
     const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), k = S / 200;
     g.fillStyle = kind ? '#8fab49' : '#19a7cc'; g.fillRect(0, 0, S, S); g.translate(S / 2, S / 2); g.scale(k, k);
-    [...vis].filter(b => b.y + b.h / 2 < 40 && b.w * b.d > .9 && Math.hypot(b.x, b.z) < 98).sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2).forEach(b => { g.save(); g.translate(b.x, b.z); g.rotate(-b.ry); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.d / 2, b.w + .1, b.d + .1); g.restore(); });
+    [...vis].filter(b => b.shape !== 'gable' && b.y + b.h / 2 < 40 && b.w * b.d > .9 && Math.hypot(b.x, b.z) < 98).sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2).forEach(b => { g.save(); g.translate(b.x, b.z); g.rotate(-b.ry); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.d / 2, b.w + .1, b.d + .1); g.restore(); });
     return c;
   }
   return {
@@ -274,7 +255,7 @@ function boxesGeo(list) {
 // อาวุธ: ส่วนที่สีขึ้นต้นด้วย ! ใช้วัสดุเรืองแสง
 const glowing = e => (e.b ? e.col : e[6])[0] === '!';
 function gunGeo(list) { const a = list.filter(e => !glowing(e)), b = list.filter(glowing), g = boxesGeo([...a, ...b]), n = a.length ? boxesGeo(a).attributes.position.count : 0; g.addGroup(0, n, 0); g.addGroup(n, g.attributes.position.count - n, 1); return g; }
-const gunMat = () => gunMat.m ||= [partMat(), new THREE.MeshBasicMaterial({ vertexColors: true })];
+const gunMat = () => gunMat.m ||= [partMat(), new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false })];
 const WEAPONS = [
   { n: 'ดาบโฟม', melee: 1, dmg: 60, cd: .45, range: 3, geo: [[0, -.02, .02, .1, .1, .3, '#8a5a33'], [0, 0, -.16, .4, .12, .08, '#ffd21f'], [0, 0, -.72, .13, .08, 1.05, '#28c3e8']] },
   { n: 'ปืนพก', dmg: 20, cd: .26, mag: 12, rel: 1.1, sp: .012, range: 70, geo: [[0, .06, -.2, .13, .16, .5, '#1c7ed6'], [0, -.12, 0, .12, .26, .16, '#23334a'], [0, .06, -.49, .15, .18, .08, '#ff7a1a']] },
@@ -313,7 +294,7 @@ function fighterGeo(color) {
     leg: boxesGeo([[0, -.2, 0, .4, .44, .42, gold], [.06, -.12, -.215, .2, .04, .02, gd], [-.05, -.26, -.215, .22, .04, .02, gd], [0, -.18, .215, .24, .04, .02, gd], [0, -.5, 0, .42, .18, .44, blue], [0, -.44, 0, .43, .04, .45, navy], [0, -.63, -.03, .42, .1, .5, ink]]),
   };
 }
-const partMat = () => partMat.m ||= new THREE.MeshLambertMaterial({ vertexColors: true });
+const partMat = () => partMat.m ||= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .62 });
 let weaponGeos, chuteGeo, limbCache = {};
 function makeAvatar(color, hat) {
   weaponGeos ||= WEAPONS.map(w => gunGeo(w.geo));

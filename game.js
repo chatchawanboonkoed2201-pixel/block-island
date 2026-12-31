@@ -7,7 +7,7 @@ const fwd = (yaw, pitch) => V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /* ---------- ค่าที่ผู้เล่นเลือก ---------- */
-const S = { name: '', color: 0, hat: 0, diff: 0, lives: 3, bots: 11, vs: 0, assist: 1, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
+const S = { name: '', color: 0, hat: 0, diff: 0, lives: 3, bots: 11, vs: 0, assist: 1, gfx: 1, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
 const MAXHP = 200, DOWNHP = 100, CARHIT = 9999, KIT = { med: 2, drink: 3, armor: 100 }, MAINS = WEAPONS.map((w, i) => i).slice(2), PICKS = 4, BAG = 7;
 try { const o = JSON.parse(localStorage.getItem('block-island') || '{}'); for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch {}
 for (const k of ['g1', 'g2']) S[k] = Array.isArray(S[k]) ? [...new Set(S[k])].filter(g => MAINS.includes(g)).slice(0, PICKS) : [2, 3];
@@ -24,10 +24,10 @@ let G = null, locals = [], confetti, zoneMesh, mapImg, menuAv, mode = 'menu', pa
 
 function initScene() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.setScissorTest(true); renderer.shadowMap.enabled = !coarse; renderer.shadowMap.type = THREE.PCFShadowMap;
-  scene = new THREE.Scene(); scene.background = new THREE.Color('#8fdcf5'); scene.fog = new THREE.Fog('#8fdcf5', 110, 330);
-  scene.add(new THREE.HemisphereLight('#ffffff', '#cbbb95', .74));
-  sun = new THREE.DirectionalLight('#fff4d6', .44); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  renderer.setScissorTest(true); renderer.shadowMap.enabled = true; renderer.shadowMap.type = coarse ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  scene = new THREE.Scene(); scene.fog = new THREE.Fog('#c3dcea', 60, 330); scene.add(skyDome());
+  scene.add(new THREE.HemisphereLight('#bcd6f5', '#94835f', .78));
+  sun = new THREE.DirectionalLight('#ffe6c0', 1.65); sun.castShadow = true; sun.shadow.mapSize.setScalar(coarse ? 1536 : 2048);
   Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, near: 10, far: 200 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .05;
   scene.add(sun, sun.target);
   setMap(S.map);
@@ -43,7 +43,12 @@ function initScene() {
 const built = [];
 function setMap(i) { // สร้างฉากเมื่อเลือกครั้งแรก แล้วสลับไปมาได้
   World = WORLDS[i]; built[i] ||= { ...World.build(scene), img: World.mapCanvas() }; built.forEach((b, k) => { b.group.visible = k === i; });
-  worldFx = built[i]; mapImg = worldFx.img; scene.background.set(MAPS[i].sky); scene.fog.color.set(MAPS[i].sky);
+  worldFx = built[i]; mapImg = worldFx.img; const k = SKYC[i]; scene.fog.color.set(k.fog); skyU.fg.value.set(k.fog); skyU.hor.value.set(k.hor); skyU.top.value.set(k.top); gfx();
+}
+let lowFx = 0;
+function gfx() { // ภาพสวยหรือลื่น
+  if (!renderer) return; const on = !!S.gfx && !lowFx; for (const b of built) if (b) { b.grass.visible = on; b.group.children.forEach(m => { if (m.world && !!m.material.defines.HQ !== on) { m.material.defines = on ? { HQ: 1 } : {}; m.material.needsUpdate = true; } }); }
+  if (renderer.shadowMap.enabled !== on) { renderer.shadowMap.enabled = sun.castShadow = on; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
 }
 function resize() {
   W = innerWidth; HH = innerHeight; if (!renderer) return;
@@ -502,7 +507,7 @@ function step(dt) {
   if (G.over && (G.endIn -= dt) <= 0 && mode === 'play') showEnd();
 }
 function poseAll(dt) {
-  for (const a of actors) { a.av.root.visible = a.alive; if (!a.alive) continue; a.av.root.position.copy(a.pos); a.camY += (a.pos.y - a.camY) * (a.chute || Math.abs(a.pos.y - a.camY) > 3 ? 1 : Math.min(1, dt * 16)); if (a.av.blob) a.av.blob.visible = a.ground; a.av.pose(a.yaw, a.pitch, a.w, a.spd, a.t, a.chute, a.swing, !a.ground && !a.chute); const R0 = a.av.root; R0.rotation.x = a.down ? -1.4 : 0; if (a.down) { R0.position.y += .32; a.av.gun.visible = false; const q = Math.sin(a.t * 7) * Math.min(1, a.spd); a.av.aL.rotation.set(2.6 + q * .4, 0, 0); a.av.aR.rotation.set(2.6 - q * .4, 0, 0); } if (a.car >= 0) { a.av.lL.rotation.x = a.av.lR.rotation.x = 1.45; if (a.seat === 0 && cars[a.car]) { R0.rotation.y = cars[a.car].vyaw; a.av.gun.visible = false; a.av.aL.rotation.set(1.3, 0, 0); a.av.aR.rotation.set(1.3, 0, 0); } } a.av.shield.visible = a.sh > 0; } drawCars(dt);
+  for (const a of actors) { a.av.root.visible = a.alive; if (!a.alive) continue; a.av.root.position.copy(a.pos); a.camY += (a.pos.y - a.camY) * (a.chute || Math.abs(a.pos.y - a.camY) > 3 ? 1 : Math.min(1, dt * 16)); if (a.av.blob) a.av.blob.visible = a.ground && !renderer.shadowMap.enabled; a.av.pose(a.yaw, a.pitch, a.w, a.spd, a.t, a.chute, a.swing, !a.ground && !a.chute); const R0 = a.av.root; R0.rotation.x = a.down ? -1.4 : 0; if (a.down) { R0.position.y += .32; a.av.gun.visible = false; const q = Math.sin(a.t * 7) * Math.min(1, a.spd); a.av.aL.rotation.set(2.6 + q * .4, 0, 0); a.av.aR.rotation.set(2.6 - q * .4, 0, 0); } if (a.car >= 0) { a.av.lL.rotation.x = a.av.lR.rotation.x = 1.45; if (a.seat === 0 && cars[a.car]) { R0.rotation.y = cars[a.car].vyaw; a.av.gun.visible = false; a.av.aL.rotation.set(1.3, 0, 0); a.av.aR.rotation.set(1.3, 0, 0); } } a.av.shield.visible = a.sh > 0; } drawCars(dt);
   for (const i of items) if (!i.gone) { i.m.rotation.y = now * 1.6 + i.i; i.m.position.y = .8 + Math.sin(now * 2.4 + i.i) * .1; }
   if (G?.z) { zoneMesh.visible = G.z.r < 95; zoneMesh.position.set(G.z.x, 30, G.z.z); zoneMesh.scale.set(G.z.r, 1, G.z.r); }
 }
@@ -510,7 +515,7 @@ const cams = [0, 1].map(() => new THREE.PerspectiveCamera(66, 1, .12, 420));
 const views = () => locals.length < 2 ? [[0, 0, W, HH]] : W >= HH ? [[0, 0, W / 2, HH], [W / 2, 0, W / 2, HH]] : [[0, 0, W, HH / 2], [0, HH / 2, W, HH / 2]];
 function draw(cam, [x, y, w, h], fov, focus) {
   cam.aspect = w / h; cam.fov = cam.aspect < 1 ? Math.min(88, fov * 1.22) : fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-  if (renderer.shadowMap.enabled) { const s = Math.round(focus.x / 4) * 4, t = Math.round(focus.z / 4) * 4; sun.target.position.set(s, 0, t); sun.position.set(s + 45, 80, t + 30); } else sun.position.set(45, 80, 30);
+  if (renderer.shadowMap.enabled) { const s = Math.round(focus.x / 4) * 4, t = Math.round(focus.z / 4) * 4; sun.target.position.set(s, 0, t); sun.position.set(s + SUN.x * 100, SUN.y * 100, t + SUN.z * 100); } else { sun.target.position.set(0, 0, 0); sun.position.copy(SUN).multiplyScalar(100); }
   renderer.setViewport(x, HH - y - h, w, h); renderer.setScissor(x, HH - y - h, w, h); renderer.render(scene, cam);
 }
 function renderPlay() {
@@ -599,7 +604,7 @@ function gunPic(k) { // ภาพโมเดลจริงของอาว�
   P.m.geometry = weaponGeos[k]; P.m.rotation.set(0, 0, 0); P.m.updateMatrixWorld(); const cam = P.cam; cam.position.set(9, 4.2, -5.5); cam.lookAt(0, 0, 0); cam.up.set(0, 1, 0); cam.updateMatrixWorld(true);
   const inv = cam.matrixWorld.clone().invert(), q = V(), A = weaponGeos[k].attributes.position; let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (let i = 0; i < A.count; i++) { q.fromBufferAttribute(A, i).applyMatrix4(inv); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
   const s = Math.max((x1 - x0) / w, (y1 - y0) / h, .8 / w) * .55, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; Object.assign(cam, { left: cx - s * w, right: cx + s * w, top: cy + s * h, bottom: cy - s * h, near: .1, far: 40 }); cam.updateProjectionMatrix();
-  const sh = renderer.shadowMap.enabled, sc = renderer.getScissorTest(); renderer.setScissorTest(false); renderer.shadowMap.enabled = false; renderer.setRenderTarget(P.rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(P.s, cam); renderer.readRenderTargetPixels(P.rt, 0, 0, w, h, P.px); renderer.setRenderTarget(null); renderer.shadowMap.enabled = sh; renderer.setScissorTest(sc);
+  const sh = renderer.shadowMap.enabled, sc = renderer.getScissorTest(); renderer.setScissorTest(false); renderer.shadowMap.enabled = false; const tm = renderer.toneMapping; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(P.rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(P.s, cam); renderer.readRenderTargetPixels(P.rt, 0, 0, w, h, P.px); renderer.setRenderTarget(null); renderer.shadowMap.enabled = sh; renderer.toneMapping = tm; const G2 = gunPic.g ||= Uint8Array.from({ length: 256 }, (_, i) => 255 * (i / 255) ** (1 / 2.2)); for (let i = 0; i < P.px.length; i += 4) { P.px[i] = G2[P.px[i]]; P.px[i + 1] = G2[P.px[i + 1]]; P.px[i + 2] = G2[P.px[i + 2]]; } renderer.setScissorTest(sc);
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), d = g.createImageData(w, h); for (let y = 0; y < h; y++) d.data.set(P.px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); g.putImageData(d, 0, 0); return gunPic.c[k] = c.toDataURL();
 }
 let gunTab = 1;
@@ -614,7 +619,7 @@ function guns(id, key) {
 }
 const soundLabel = () => { $('sSound').textContent = S.mute ? 'เปิดเสียง' : 'ปิดเสียง'; };
 function initMenu() {
-  seg('oDiff', [['ง่าย', 0], ['กลาง', 1], ['เก่ง', 2]], 'diff'); seg('oLives', [['1', 1], ['3', 3], ['5', 5]], 'lives'); seg('oBots', [['5', 5], ['11', 11], ['15', 15]], 'bots'); vsPick();; seg('oAssist', [['เปิด', 1], ['ปิด', 0]], 'assist');
+  seg('oDiff', [['ง่าย', 0], ['กลาง', 1], ['เก่ง', 2]], 'diff'); seg('oLives', [['1', 1], ['3', 3], ['5', 5]], 'lives'); seg('oBots', [['5', 5], ['11', 11], ['15', 15]], 'bots'); vsPick();; seg('oGfx', [['สวย', 1], ['ลื่น', 0]], 'gfx', () => { lowFx = 0; gfx(); }); seg('oAssist', [['เปิด', 1], ['ปิด', 0]], 'assist');
   const looks = () => { refreshMenuAvatar(); for (const id of ['hats', 'hatsB']) seg(id, HATS.map((h, i) => [h, i]), 'hat', looks); for (const id of ['colors', 'colorsB']) $(id).replaceChildren(...COLORS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); b.setAttribute('aria-pressed', S.color === i); b.onclick = () => { S.color = i; save(); looks(); if (Net.on) drawLobby(); }; return b; })); }; looks();
   $('name').value = S.name; $('name').oninput = e => { S.name = e.target.value; save(); };
   const H = coarse ? [['มือถือและแท็บเล็ต', 'นิ้วซ้ายลากเพื่อเดิน นิ้วขวาลากเพื่อหันกล้อง ปุ่มยิงกดค้างแล้วลากเล็งได้ เดินชนของเพื่อเก็บ']] : [['ผู้เล่น 1', 'W A S D เดิน, เมาส์เล็ง, คลิกซ้ายยิง, คลิกขวาซูม, Space โดด, Q หรือลูกกลิ้งสลับอาวุธ, R เติมกระสุน, H กล่องพยาบาล, G ยาน้ำ, E ขึ้นลงรถ, P พัก'], ['ผู้เล่น 2 (แบ่งจอ)', 'ลูกศรขึ้นลงเดิน, ซ้ายขวาหัน, Enter ยิง, Shift ขวาโดด, / สลับอาวุธ, จุลภาค (,) กล่องพยาบาล, M ยาน้ำ, L ขึ้นลงรถ เกมช่วยเล็งให้']];
@@ -642,9 +647,9 @@ function initMenu() {
 }
 let lastT = 0, slow = 0, frames = 0;
 function loop(t) {
-  requestAnimationFrame(loop); const raw = Math.min(.25, (t - lastT) / 1000 || .016); lastT = t; const dt = Math.min(raw, .05); now += dt; worldFx.sea.material.uniforms.t.value = still ? 0 : now;
+  requestAnimationFrame(loop); const raw = Math.min(.25, (t - lastT) / 1000 || .016); lastT = t; const dt = Math.min(raw, .05); now += dt; skyU.t.value = still ? 0 : now;
   // เครื่องช้า: ลดความละเอียดก่อน แล้วค่อยปิดเงา
-  if (mode === 'play' && !document.hidden) { slow += raw; if (++frames === 90) { const f = 90 / slow; if (f < 38) { if (quality > 1) { quality = Math.max(1, Math.min(quality, devicePixelRatio || 1) - .5); resize(); } else if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sun.castShadow = false; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); } else if (quality > .7) { quality = .7; resize(); } } frames = slow = 0; } }
+  if (mode === 'play' && !document.hidden) { slow += raw; if (++frames === 90) { const f = 90 / slow; if (f < 38) { if (worldFx.grass.visible && worldFx.grass.count > 3000) worldFx.grass.count = 3000; else if (quality > 1) { quality = Math.max(1, Math.min(quality, devicePixelRatio || 1) - .5); resize(); } else if (renderer.shadowMap.enabled) { lowFx = 1; gfx(); } else if (quality > .7) { quality = .7; resize(); } } frames = slow = 0; } }
   if (mode === 'menu') renderMenu();
   else if (G) { menuAv.root.visible = false; if (!paused || G.net) { const n = Math.ceil(raw / .05); for (let i = 0; i < n && G; i++) if (mode === 'play' || G.net) step(raw / n); stepFx(dt); } if (G) { poseAll(dt); renderPlay(); } }
   if (Net.on && (sendT += raw) > .06) { sendT = 0; netSend(); if (mode === 'menu' && (lobbyT += .066) > 1) { lobbyT = 0; drawLobby(); } }

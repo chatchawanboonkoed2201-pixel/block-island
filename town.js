@@ -1,11 +1,11 @@
 // แมพที่สอง: เมืองกลางทุ่งข้าวสาลี ถนนตัดผ่านกลางเมือง โบสถ์บนเนินทางตะวันตก สนามเพลาะทางใต้
-function buildTown({ box, deco, wall, house, crate, reserve, loot, taken, rnd }) {
+function buildTown({ roofing, box, deco, wall, house, crate, reserve, loot, taken, rnd }) {
   const roofs = [['#a5452f', '#8c3826'], ['#50759a', '#456686'], ['#6b7076', '#5c6167'], ['#46806f', '#3b6e5f']], walls = ['#e4d6b8', '#c3cdd1', '#d19a76', '#b3c2a2', '#e6bf8f', '#d8d3c8'];
   const main = x => Math.abs(x) < 4, cross = (x, z) => Math.abs(z) < 3 && x > -36 && x < 56, onRoad = (x, z) => main(x) || cross(x, z);
   const fields = [[-37, 32, 22, 24], [-34, -50, 26, 18], [60, -14, 12, 30], [44, -56, 16, 10]], inField = (x, z) => fields.some(f => Math.abs(x - f[0]) <= f[2] / 2 && Math.abs(z - f[1]) <= f[3] / 2);
   for (let i = -22; i <= 22; i++) for (let j = -22; j <= 22; j++) {
     const x = i * 4, z = j * 4; if (Math.hypot(x, z) > 90) continue; const k = rnd() * 3 | 0;
-    deco(x, -3, z, 4, 3, 4, inField(x, z) ? ['#c9a545', '#c19d3e', '#d1ae4d'][k] : ['#93b04c', '#8aa746', '#9cb955'][k]);
+    deco(x, -3, z, 4.01, 3, 4.01, inField(x, z) ? ['#c9a545', '#c19d3e', '#d1ae4d'][k] : ['#93b04c', '#8aa746', '#9cb955'][k]);
   }
   // ถนนกับเส้นประ
   deco(0, 0, 0, 8, .05, 156, '#858b93'); deco(10, 0, 0, 92, .045, 6, '#b39668');
@@ -24,7 +24,7 @@ function buildTown({ box, deco, wall, house, crate, reserve, loot, taken, rnd })
     for (let i = 0; i < 7; i++) box(L + S / 2, y, N + .3 + i * .6, S, .54 * (i + 1), .6, '#a8764a');
     box(x + S / 2, y + h, z, w - .8 - S, .3, d - .8, '#b98a57'); box(L + S / 2, y + h, N + 4.2 + (d - .8 - 4.2) / 2, S, .3, d - .8 - 4.2, '#b98a57');
     deco(x, y + h, z - d / 2 - .02, w + .1, .3, .3, '#f3ede0'); deco(x, y + h, z + d / 2 + .02, w + .1, .3, .3, '#f3ede0');
-    for (let i = 0; i < 5; i++) box(x, y2 + 2.9 + i * .55, z, w + 1.2, .55, (d + 1.4) * (1 - i / 5), i % 2 ? roof[1] : roof[0]);
+    roofing(x, y2 + 2.9, z, w + 1.2, d + 1.4, 5, .55, roof[0], roof[1]);
     box(x + 2.6, y2 + 3.2, z + 1.6, .9, 2.6, .9, '#8c4a38');
     loot.push([x + 1.5, y, z - 1], [x + 2.5, y2, z + 1.5], [x + 1, y2, z - 2]);
   }
@@ -41,7 +41,7 @@ function buildTown({ box, deco, wall, house, crate, reserve, loot, taken, rnd })
   box(X, 4, Z, 17, .3, 10, '#b8b0a0');
   const cy = 4.3, cw = '#f3ede0';
   wall('x', X - 1, Z - 4, cy, 13, 5.5, cw, [2, 1.6, 4]); wall('x', X - 1, Z + 4, cy, 13, 5.5, cw, [2, 1.6, 4]); wall('z', X - 7.3, Z, cy, 7.6, 5.5, cw, null); wall('z', X + 5.3, Z, cy, 7.6, 5.5, cw, [2.6, 0, 3]);
-  for (let i = 0; i < 6; i++) box(X - 1, cy + 5.5 + i * .6, Z, 14, .6, 9.4 * (1 - i / 6), i % 2 ? '#3b6e5f' : '#46806f');
+  roofing(X - 1, cy + 5.5, Z, 14, 9.4, 6, .6, '#46806f', '#3b6e5f');
   for (const s of [-1, 1]) for (let i = 0; i < 3; i++) box(X - 5 + i * 3, cy, Z + s * 2.2, .7, .7, 2, '#9b6b40');
   box(X - 6.4, cy, Z, 1, 1.1, 2.4, '#c9a545');
   for (const a of [-1.6, 1.6]) for (const b of [-1.6, 1.6]) box(X + 7.2 + a, cy, Z + b, .8, 8, .8, cw);
@@ -61,7 +61,7 @@ function buildTown({ box, deco, wall, house, crate, reserve, loot, taken, rnd })
   function shed(x, z, c) {
     reserve(x, z, 19, 14); box(x, 0, z, 15, .15, 10, '#a3a8ae'); const D = [4, 0, 3.8];
     wall('x', x, z - 4.8, .15, 15, 5, c, D); wall('x', x, z + 4.8, .15, 15, 5, c, D); wall('z', x - 7.3, z, .15, 9.2, 5, c, [2, 1.4, 2.6]); wall('z', x + 7.3, z, .15, 9.2, 5, c, [2, 1.4, 2.6]);
-    for (let i = 0; i < 4; i++) box(x, 5.15 + i * .45, z, 15.8, .45, 11 * (1 - i / 4), i % 2 ? '#5c6167' : '#6b7076');
+    roofing(x, 5.15, z, 15.8, 11, 4, .45, '#6b7076', '#5c6167');
     for (let i = 0; i < 8; i++) { deco(x - 6.6 + i * 1.88, .15, z - 5.02, .12, 5, .06, '#ffffff'); }
     crate(x - 5, z - 2, 1.5, .15); crate(x - 5, z - 2, 1.2, 1.65); crate(x + 5, z + 2.4, 1.6, .15); crate(x + 5.4, z - 2.6, 1.3, .15); loot.push([x - 3, .15, z + 2.5], [x + 3, .15, z - 2], [x, .15, z]);
   }
