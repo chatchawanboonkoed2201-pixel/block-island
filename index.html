@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>ศึกเกาะบล็อก</title>
+<meta name="claude:search" content="A 3D blocky third-person shooter and battle royale game in Thai for families. Players parachute onto a Thai toy-brick island or a brick farm town with a hilltop church, choose toy blasters, drive cars, use medkits, crawl and get revived when knocked down, and stay inside the shrinking zone. Play alone against bots, two players on a split screen, or online on several devices. Bright and bloodless; similar in feel to block-avatar and last-one-standing games.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<canvas id="hud"></canvas>
+
+<div id="touch" hidden>
+  <div id="stick"><i></i></div>
+  <button id="tFire" class="tb">ยิง</button>
+  <button id="tJump" class="tb">โดด</button>
+  <button id="tAim" class="tb">เล็ง</button>
+  <button id="tSwap" class="tb">สลับ<br>อาวุธ</button>
+  <button id="tReload" class="tb">เติม</button>
+  <button id="tMed" class="tb"></button>
+  <button id="tDrink" class="tb"></button>
+  <button id="tCar" class="tb" hidden></button>
+</div>
+<button id="pauseBtn" class="corner" hidden aria-label="หยุดเกม">II</button>
+
+<main id="menu">
+  <header>
+    <h1>ศึกเกาะบล็อก</h1>
+    <p id="loading">กำลังโหลดแมพ…</p>
+  </header>
+  <section id="home">
+    <div class="who">
+      <label for="name">ชื่อผู้เล่น</label>
+      <input id="name" maxlength="12" autocomplete="off" placeholder="ใส่ชื่อเล่น">
+      <div class="sw" id="colors" role="group" aria-label="สีเสื้อ"></div>
+      <div class="seg" id="hats" role="group" aria-label="หมวก"></div>
+    </div>
+    <div class="maps" id="mapA" role="group" aria-label="เลือกแมพ"></div>
+    <div class="modes">
+      <button id="solo" class="go" disabled><b>เล่นคนเดียว</b><span>สู้กับบอท</span></button>
+      <button id="split" class="go two" disabled><b>เล่น 2 คน จอเดียว</b><span>แบ่งจอ ใช้คอมเครื่องเดียว</span></button>
+      <button id="online" class="go net" disabled><b>เล่นหลายเครื่อง</b><span>ต่างคนต่างจอ เจอกันในสนาม</span></button>
+    </div>
+    <div class="opts">
+      <div><span>บอทเก่งแค่ไหน</span><div class="seg" id="oDiff"></div></div>
+      <div><span>จำนวนชีวิต</span><div class="seg" id="oLives"></div></div>
+      <div><span>จำนวนบอท</span><div class="seg" id="oBots"></div></div>
+      <div><span>เล่นหลายคน</span><div class="seg" id="oTeam"></div></div>
+      <div><span>ช่วยเล็ง</span><div class="seg" id="oAssist"></div></div>
+    </div>
+    <details><summary>วิธีเล่น</summary><div id="howto"></div></details>
+  </section>
+  <section id="load" hidden>
+    <h2>เลือกปืนก่อนลงสนาม</h2>
+    <p>เลือกปืนหลักได้คนละ 2 กระบอก</p>
+    <h3 id="p1name">ผู้เล่น 1</h3>
+    <div class="guns" id="g1a"></div>
+    <div id="p2load"><h3>ผู้เล่น 2</h3><div class="guns" id="g2a"></div></div>
+    <p class="kit">ทุกคนได้ปืนพก ดาบโฟม เกราะเต็ม กล่องพยาบาล 2 กล่อง และยาน้ำ 3 ขวด</p>
+    <button id="deploy" class="go"><b>ลงสนาม</b></button>
+    <button id="loadBack" class="plain">กลับหน้าแรก</button>
+  </section>
+  <section id="join" hidden>
+    <h2>เล่นกับเพื่อน</h2>
+    <div class="who">
+      <label for="jname">ชื่อของคุณ</label>
+      <input id="jname" maxlength="12" autocomplete="off" placeholder="ใส่ชื่อเล่น">
+      <label for="code">รหัสห้องที่เพื่อนส่งมา</label>
+      <input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="12345">
+      <p id="codeErr" role="alert"></p>
+      <button id="joinRoom" class="go net"><b>เข้าห้อง</b></button>
+    </div>
+    <p>ยังไม่มีรหัสใช่ไหม</p>
+    <button id="makeRoom" class="go"><b>สร้างห้องใหม่</b><span>แล้วส่งรหัสให้เพื่อน</span></button>
+    <button id="joinBack" class="plain">กลับหน้าแรก</button>
+  </section>
+  <section id="lobby" hidden>
+    <h2>ห้องรอเล่น</h2>
+    <div id="codeBox" hidden><span>รหัสห้อง</span><strong id="codeNow"></strong><button id="invite" class="go two">ส่งลิงก์ชวนเพื่อน</button></div>
+    <p id="lobbyMsg" role="status"></p>
+    <ul id="peers"></ul>
+    <h3>แมพ (หัวห้องเป็นคนเลือก)</h3>
+    <div class="maps" id="mapB"></div>
+    <h3>ปืนที่พกลงสนาม (เลือก 2)</h3>
+    <div class="guns" id="g1b"></div>
+    <p class="tip">เพื่อนต้องล็อกอิน Claude และได้รับเชิญด้วยอีเมลบัญชีของเขา (กดแชร์ที่มุมขวาบน) แล้วเปิดหน้านี้ กด “เล่นหลายเครื่อง”</p>
+    <button id="startNet" class="go net" disabled><b>เริ่มเกม</b><span id="startSub"></span></button>
+    <button id="leaveNet" class="plain">กลับหน้าแรก</button>
+  </section>
+</main>
+
+<div id="sheet" class="sheet" hidden>
+  <div>
+    <h2 id="sTitle"></h2>
+    <p id="sText"></p>
+    <dl id="sStats"></dl>
+    <button id="sMain" class="go"><b></b></button>
+    <button id="sBack" class="plain">กลับหน้าแรก</button>
+    <button id="sSound" class="plain"></button>
+  </div>
+</div>
+<div id="share"><claude-share></claude-share></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://unpkg.com/three@0.147.0/build/three.min.js"><\/script>')</script>
+<script src="config.js"></script>
+<script src="rooms.js"></script>
+<script src="town.js"></script>
+<script src="world.js"></script>
+<script src="net.js"></script>
+<script src="cars.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
