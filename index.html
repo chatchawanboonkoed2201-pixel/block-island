@@ -6,7 +6,7 @@
 <meta name="claude:search" content="A 3D blocky third-person shooter and battle royale game in Thai for families. Players parachute onto a Thai toy-brick island or a brick farm town with a hilltop church, choose toy blasters, drive cars, use medkits, crawl and get revived when knocked down, and stay inside the shrinking zone. Play alone against bots, two players on a split screen, or online on several devices. Bright and bloodless; similar in feel to block-avatar and last-one-standing games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -35,7 +35,7 @@
       <label for="name">ชื่อผู้เล่น</label>
       <input id="name" maxlength="12" autocomplete="off" placeholder="ใส่ชื่อเล่น">
       <div class="sw" id="colors" role="group" aria-label="สีเสื้อ"></div>
-      <div class="seg" id="hats" role="group" aria-label="หมวก"></div>
+      <div class="seg" id="hats" role="group" aria-label="ชุด"></div>
     </div>
     <div class="maps" id="mapA" role="group" aria-label="เลือกแมพ"></div>
     <div class="modes">
@@ -47,7 +47,6 @@
       <div><span>บอทเก่งแค่ไหน</span><div class="seg" id="oDiff"></div></div>
       <div><span>จำนวนชีวิต</span><div class="seg" id="oLives"></div></div>
       <div><span>จำนวนบอท</span><div class="seg" id="oBots"></div></div>
-      <div><span>เล่นหลายคน</span><div class="seg" id="oTeam"></div></div>
       <div><span>ช่วยเล็ง</span><div class="seg" id="oAssist"></div></div>
     </div>
     <details><summary>วิธีเล่น</summary><div id="howto"></div></details>
@@ -55,6 +54,7 @@
   <section id="load" hidden>
     <h2>เลือกอาวุธก่อนลงสนาม</h2>
     <p>ฟรีทุกชิ้น เลือกได้คนละ 4 ชิ้น</p>
+    <div id="vsBoxA"><h3>โหมด</h3><div class="vs" id="vsA"></div></div>
     <h3 id="p1name">ผู้เล่น 1</h3>
     <div class="guns" id="g1a"></div>
     <div id="p2load"><h3>ผู้เล่น 2</h3><div class="guns" id="g2a"></div></div>
@@ -81,8 +81,12 @@
     <div id="codeBox" hidden><span>รหัสห้อง</span><strong id="codeNow"></strong><button id="invite" class="go two">ส่งลิงก์ชวนเพื่อน</button></div>
     <p id="lobbyMsg" role="status"></p>
     <ul id="peers"></ul>
+    <div id="vsBoxB"><h3>โหมด</h3><div class="vs" id="vsB"></div></div>
     <h3>แมพ (หัวห้องเป็นคนเลือก)</h3>
     <div class="maps" id="mapB"></div>
+    <h3>ชุดและสีของคุณ</h3>
+    <div class="sw" id="colorsB" role="group" aria-label="สีเสื้อ"></div>
+    <div class="seg" id="hatsB" role="group" aria-label="ชุด"></div>
     <h3>อาวุธที่พกลงสนาม (ฟรีทุกชิ้น เลือก 4)</h3>
     <div class="guns" id="g1b"></div>
     <p class="tip">เพื่อนต้องล็อกอิน Claude และได้รับเชิญด้วยอีเมลบัญชีของเขา (กดแชร์ที่มุมขวาบน) แล้วเปิดหน้านี้ กด “เล่นหลายเครื่อง”</p>
@@ -105,13 +109,14 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://unpkg.com/three@0.147.0/build/three.min.js"><\/script>')</script>
-<script src="config.js?v=2"></script>
-<script src="rooms.js?v=2"></script>
-<script src="town.js?v=2"></script>
-<script src="world.js?v=2"></script>
-<script src="weapons.js?v=2"></script>
-<script src="net.js?v=2"></script>
-<script src="cars.js?v=2"></script>
-<script src="game.js?v=2"></script>
+<script src="config.js?v=3"></script>
+<script src="rooms.js?v=3"></script>
+<script src="town.js?v=3"></script>
+<script src="world.js?v=3"></script>
+<script src="weapons.js?v=3"></script>
+<script src="outfits.js?v=3"></script>
+<script src="net.js?v=3"></script>
+<script src="cars.js?v=3"></script>
+<script src="game.js?v=3"></script>
 </body>
 </html>

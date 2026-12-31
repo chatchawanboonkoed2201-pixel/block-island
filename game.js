@@ -7,11 +7,11 @@ const fwd = (yaw, pitch) => V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /* ---------- ค่าที่ผู้เล่นเลือก ---------- */
-const S = { name: '', color: 0, hat: 0, diff: 0, lives: 3, bots: 11, team: 1, assist: 1, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
+const S = { name: '', color: 0, hat: 0, diff: 0, lives: 3, bots: 11, vs: 0, assist: 1, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
 const MAXHP = 200, DOWNHP = 100, CARHIT = 9999, KIT = { med: 2, drink: 3, armor: 100 }, MAINS = WEAPONS.map((w, i) => i).slice(2), PICKS = 4, BAG = 7;
 try { const o = JSON.parse(localStorage.getItem('block-island') || '{}'); for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch {}
 for (const k of ['g1', 'g2']) S[k] = Array.isArray(S[k]) ? [...new Set(S[k])].filter(g => MAINS.includes(g)).slice(0, PICKS) : [2, 3];
-S.map = S.map ? 1 : 0; S.color = clamp(S.color | 0, 0, 7); S.hat = clamp(S.hat | 0, 0, FIGHTER); S.diff = clamp(S.diff | 0, 0, 2);
+S.map = S.map ? 1 : 0; S.color = clamp(S.color | 0, 0, 7); S.hat = clamp(S.hat | 0, 0, HATS.length - 1); S.vs = clamp(S.vs | 0, 0, 2); S.diff = clamp(S.diff | 0, 0, 2);
 const save = () => { try { localStorage.setItem('block-island', JSON.stringify(S)); } catch {} };
 const DIFF = [{ err: .13, dmg: .4, react: 1.4, cd: 3, see: 28 }, { err: .075, dmg: .6, react: .8, cd: 2.1, see: 38 }, { err: .042, dmg: .8, react: .45, cd: 1.5, see: 50 }];
 const BOTNAMES = ['ส้มโอ', 'ข้าวปั้น', 'ลูกชิ้น', 'มะม่วง', 'ปลาทู', 'ถั่วแดง', 'บัวลอย', 'ขนมครก', 'ไข่ดาว', 'กล้วยหอม', 'ฟักทอง', 'ชาเย็น', 'โรตี', 'แตงโม', 'ทองหยอด', 'ข้าวโพด'];
@@ -89,9 +89,9 @@ function sfx(k, pos) {
 
 /* ---------- วงโซน ---------- */
 const PH = [[45, 25, 52, 3], [30, 22, 30, 5], [25, 20, 16, 8], [20, 18, 6, 12], [15, 15, .5, 18]];
-function makeZones(seed) {
-  const r = rngOf(seed ^ 991), z = [{ x: 0, z: 0, r: 96 }];
-  for (const p of PH) { const l = z[z.length - 1], m = Math.min(l.r - p[2], 48) * .75, a = r() * TAU, d = Math.sqrt(r()) * Math.max(0, m); let x = l.x + Math.cos(a) * d, y = l.z + Math.sin(a) * d; const q = Math.hypot(x, y); if (q > 55) { x *= 55 / q; y *= 55 / q; } z.push({ x, z: y, r: p[2] }); }
+function makeZones(seed, duel) { // ไม่มีบอท: สนามเล็กลงให้เจอกันไว
+  const sz = duel ? .55 : 1, r = rngOf(seed ^ 991), z = [{ x: 0, z: 0, r: 96 * sz }];
+  for (const p0 of PH) { const p = [0, 0, p0[2] * sz], l = z[z.length - 1], m = Math.min(l.r - p[2], 48) * .75, a = r() * TAU, d = Math.sqrt(r()) * Math.max(0, m); let x = l.x + Math.cos(a) * d, y = l.z + Math.sin(a) * d; const q = Math.hypot(x, y); if (q > 55) { x *= 55 / q; y *= 55 / q; } z.push({ x, z: y, r: p[2] }); }
   return z;
 }
 function zoneAt(t) {
@@ -115,7 +115,7 @@ const byId = id => actors.find(a => a.id === id);
 const targetable = a => a.alive && !a.chute && a.inv <= 0;
 
 function dropIn(a, first) {
-  const z = first ? { x: 0, z: 0, r: 62 } : (() => { const q = zoneAt(G.t); return q.moving || q.left < 12 ? q.next : q; })();
+  const z = first ? { x: 0, z: 0, r: G.bots ? 62 : 42 } : (() => { const q = zoneAt(G.t); return q.moving || q.left < 12 ? q.next : q; })();
   const an = Math.random() * TAU, r = Math.sqrt(Math.random()) * Math.min(z.r * .8, 62);
   let x = z.x + Math.cos(an) * r, y = z.z + Math.sin(an) * r; const q = Math.hypot(x, y); if (q > 68) { x *= 68 / q; y *= 68 / q; }
   a.pos.set(x, first ? 58 : 38, y); a.vel.set(0, 0, 0); a.chute = true; a.alive = true; a.hp = MAXHP; a.down = false; a.car = -1; a.sh = 0; a.shUsed = false; a.use = null; a.rev = 0; if (!first) { a.med = Math.max(a.med, 1); a.drink = Math.max(a.drink, 2); a.armor = 50; } a.calm = 9; a.inv = 0; a.rel = 0; a.yaw = Math.atan2(a.pos.x, a.pos.z); a.pitch = first ? -.45 : -.2; a.camY = a.pos.y;
@@ -389,10 +389,10 @@ function botStep(a, dt) {
 let peaceTimer;
 function clearMatch() { while (actors.length) removeActor(actors[0]); for (const i of items) scene.remove(i.g); items.length = 0; texts.length = 0; for (const s of shots) scene.remove(s.m); shots.length = 0; clearCars(); locals = []; G = null; zoneMesh.visible = false; }
 function startMatch(o) { // o: {seed,bots,diff,lives,team,net,split,id,t,late}
-  clearMatch(); setMap(o.map ? 1 : 0); G = { t: o.t || 0, dealt: {}, seen: {}, fe: [], fq: 0, tk: [], gone: new Set(), feed: [], over: null, ...o, zones: makeZones(o.seed) }; G.z = zoneAt(G.t);
+  clearMatch(); setMap(o.map ? 1 : 0); G = { t: o.t || 0, dealt: {}, seen: {}, fe: [], fq: 0, tk: [], gone: new Set(), feed: [], over: null, ...o, zones: makeZones(o.seed, !o.bots) }; G.z = zoneAt(G.t);
   const nm = S.name.trim() || 'ผู้เล่น 1';
   locals.push(makeActor({ id: o.net ? Net.me : 'p1', kind: 'me', name: nm, color: S.color, hat: S.hat, lives: o.late ? 0 : o.lives }));
-  if (o.split) locals.push(makeActor({ id: 'p2', kind: 'me', key: true, name: 'ผู้เล่น 2', color: (S.color + 1) % 8, hat: S.hat === FIGHTER ? FIGHTER : (S.hat + 1) % 4, lives: o.lives }));
+  if (o.split) locals.push(makeActor({ id: 'p2', kind: 'me', key: true, name: 'ผู้เล่น 2', color: (S.color + 1) % 8, hat: S.hat === FIGHTER ? FIGHTER : S.hat > FIGHTER ? 5 + (S.hat - 4) % 3 : (S.hat + 1) % 4, lives: o.lives }));
   const r = rngOf(o.seed + 5), off = r() * 16 | 0;
   for (let i = 0; i < o.bots; i++) makeActor({ id: 'b' + i, kind: 'bot', name: BOTNAMES[(i + off) % 16], color: (i * 3 + off) % 8, hat: (i + off) % 4, ai: { think: Math.random(), react: 1, side: i % 2 ? 1 : -1, turn: i % 2 ? 1 : -1, arm: 9 + r() * 8, yaw: 0, sp: 4, stuck: 0, det: 0, gt: 0, px: 0, pz: 0 } });
   for (const [l, g] of [[locals[0], S.g1], [locals[1], S.g2]]) if (l) { l.guns = [0, 1, ...g].sort((a, b) => a - b); l.w = g.find(k => !WEAPONS[k].melee) ?? g[0] ?? 1; }
@@ -402,7 +402,7 @@ function startMatch(o) { // o: {seed,bots,diff,lives,team,net,split,id,t,late}
 }
 const humansIn = () => actors.filter(a => a.kind !== 'bot' && a.lives > 0 && !(a.away > 15)), botsIn = () => actors.filter(a => a.kind === 'bot' && a.lives > 0);
 function judge() {
-  if (G.over || G.t < 5) return; const h = humansIn(), b = botsIn(); let w = null;
+  if (G.over || G.t < 5 || !G.bots && G.total < 2 && G.t < 30) return; const h = humansIn(), b = botsIn(); let w = null;
   if (G.team) { if (!h.length) w = ['bots']; else if (!b.length && G.bots) w = ['team']; }
   if (!w && !G.team) { if (h.length + b.length <= 1) w = ['one', (h[0] || b[0])?.id || '']; else if (!h.length) w = ['bots']; }
   if (w) finish(w);
@@ -415,8 +415,8 @@ function finish(w) {
 function showEnd() {
   mode = 'end'; document.exitPointerLock?.(); $('touch').hidden = $('pauseBtn').hidden = true; const n = G.net;
   $('sTitle').textContent = G.win ? (G.over[0] === 'team' && (G.split || n) ? 'ทีมเราชนะ!' : 'ที่ 1 ของสนาม!') : G.winName ? `${G.winName} ชนะ` : 'เกือบแล้ว!';
-  $('sText').textContent = G.win ? 'เก่งมาก เก็บครบทั้งสนามเลย' : 'ลองใหม่อีกรอบ เข้าวงให้ไวแล้วเก็บเกราะก่อนนะ';
-  const st = [['อันดับ', G.rank], ...locals.map(l => [locals.length > 1 ? l.name : 'เก็บได้', l.kills + ' คน'])]; $('sStats').replaceChildren(...st.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
+  if (G.split && !G.team && G.over[0] === 'one' && G.winName) $('sTitle').textContent = `${G.winName} ชนะ!`; $('sText').textContent = G.win ? 'เก่งมาก เก็บครบทั้งสนามเลย' : 'ลองใหม่อีกรอบ เข้าวงให้ไวแล้วเก็บเกราะก่อนนะ';
+  const st = [...(G.split && !G.team ? [] : [['อันดับ', G.rank]]), ...locals.map(l => [locals.length > 1 ? l.name : 'เก็บได้', l.kills + ' คน'])]; $('sStats').replaceChildren(...st.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
   $('sMain').firstElementChild.textContent = n ? 'กลับห้องรอเล่น' : 'เล่นอีกครั้ง'; $('sSound').hidden = true; $('sheet').hidden = false;
 }
 function pause(v) {
@@ -439,7 +439,7 @@ function netRead() {
   const live = new Set();
   for (const p of Net.others()) {
     const q = p.presence; if (q.mid !== G.id || !Array.isArray(q.s)) continue; live.add(p.peer); const s = q.s; let a = byId(p.peer);
-    if (!a) { a = makeActor({ id: p.peer, kind: 'net', name: cleanName(q.n), color: num(q.c, 0, 7) | 0, hat: num(q.h, 0, FIGHTER) | 0 }); a.pos.set(num(s[0], -95, 95), num(s[1], 0, 80), num(s[2], -95, 95)); a.shq = num(q.sh?.[0], 0, 1e9); G.total = Math.max(G.total, actors.length); }
+    if (!a) { a = makeActor({ id: p.peer, kind: 'net', name: cleanName(q.n), color: num(q.c, 0, 7) | 0, hat: num(q.h, 0, HATS.length - 1) | 0 }); a.pos.set(num(s[0], -95, 95), num(s[1], 0, 80), num(s[2], -95, 95)); a.shq = num(q.sh?.[0], 0, 1e9); G.total = Math.max(G.total, actors.length); }
     a.bg = !!q.bg; netActor(a, s, q.sh, false);
     // ความเสียหายสะสมที่เครื่องนั้นทำไว้
     const sn = G.seen[p.peer] ||= { d: {}, f: G.late && Array.isArray(q.fe) ? num(q.fe.at(-1)?.[0], 0, 1e9) : 0 };
@@ -475,8 +475,12 @@ function drawLobby() {
   $('lobbyMsg').textContent = none ? (WEB ? 'ต่อเข้าห้องไม่ได้ ลองเช็กอินเทอร์เน็ต แล้วกดกลับหน้าแรกเพื่อเข้าใหม่' : 'เข้าห้องไม่ได้ เพราะบัญชีนี้ยังไม่ได้รับเชิญ หรือยังไม่ได้ล็อกอิน Claude ให้เจ้าของเกมกดแชร์ แล้วใส่อีเมลบัญชีของคุณ การเปิดจากลิงก์สาธารณะอย่างเดียวเข้าห้องไม่ได้ ระหว่างนี้เล่นคนเดียวหรือแบ่งจอได้') : busy ? 'กำลังเข้าห้อง…' : o.length ? `มีผู้เล่น ${o.length + 1} เครื่อง` : 'ตอนนี้มีเครื่องนี้เครื่องเดียว รอเครื่องอื่นเข้ามา';
   $('peers').replaceChildren(...(none ? [] : [row(S.name.trim() || 'ผู้เล่น', S.color, (hid === Net.me && !busy ? 'หัวห้อง, ' : '') + 'เครื่องนี้'), ...o.map(p => row(cleanName(p.presence.n), num(p.presence.c, 0, 7) | 0, p.peer === hid ? 'หัวห้อง' : p.presence.mid ? 'กำลังเล่น' : 'พร้อม'))]));
   $('startNet').hidden = none; $('codeBox').hidden = !WEB || none; $('codeNow').textContent = Net.code;
-  $('startNet').disabled = busy || !h; $('startNet').firstElementChild.textContent = h || busy ? 'เริ่มเกม' : 'รอหัวห้องเริ่มเกม'; $('startSub').textContent = `แมพ${MAPS[S.map].n}, ${S.team ? 'ทีมเดียวกันสู้บอท' : 'สู้กันเองทุกคน'}, บอท ${S.bots} ตัว, ${S.lives} ชีวิต`;
+  const alone = S.vs === 2 && !o.length; $('vsBoxB').hidden = none || !h && !busy; $('startNet').disabled = busy || !h || alone;
+  $('startNet').firstElementChild.textContent = !h && !busy ? 'รอหัวห้องเริ่มเกม' : alone ? 'รอเพื่อนเข้าห้องก่อน' : 'เริ่มเกม'; $('startSub').textContent = h || busy ? `แมพ${MAPS[S.map].n}, ${VS[S.vs][0]}${S.vs < 2 ? `, บอท ${S.bots} ตัว` : ''}, ${S.lives} ชีวิต` : 'หัวห้องเป็นคนเลือกแมพและโหมด';
 }
+
+const VS = [['ช่วยกันสู้บอท', 'เพื่อนยิงกันไม่โดน'], ['สู้กันเอง มีบอท', 'ยิงได้ทุกคนในสนาม'], ['สู้กันเอง ไม่มีบอท', 'มีแค่เรากับเพื่อน สนามเล็ก เจอกันไว']];
+function vsPick() { for (const id of ['vsA', 'vsB']) $(id).replaceChildren(...VS.map(([n, d], i) => { const b = document.createElement('button'), x = document.createElement('b'), y = document.createElement('span'); b.type = 'button'; x.textContent = n; y.textContent = d; b.append(x, y); b.setAttribute('aria-pressed', S.vs === i); b.onclick = () => { S.vs = i; save(); vsPick(); if (Net.on) drawLobby(); }; return b; })); }
 
 /* ---------- วนเกม ---------- */
 function step(dt) {
@@ -568,7 +572,7 @@ function drawHud(a, v, vw, cam) {
   }
   // ข้อความกลางจอ
   const big = small ? 24 : 32, say = (s, y, c = '#fff', q = big) => txt(s, cx, Y + h * y, q, c, 'center', 600);
-  if (G.over) say(G.win ? 'ชนะแล้ว!' : 'จบเกม', .28, '#ffd21f', big * 1.5);
+  if (G.over) say((G.over[0] === 'one' ? G.over[1] === a.id : G.win) ? 'ชนะแล้ว!' : 'จบเกม', .28, '#ffd21f', big * 1.5);
   else if (!a.alive) { if (a.lives > 0) say(`กลับลงสนามใน ${Math.ceil(a.wait)}`, .4); else { say(G.late ? 'รอเล่นรอบหน้า' : 'หมดชีวิตแล้ว', .22); if (v !== a) say(`กำลังดู ${v.name}`, .22 + (big + 10) / h, '#fff', 18); } }
   else { if (a.chute) { say('กำลังร่อนลงสนาม', .24); say(a.key ? 'กดลูกศรเลือกที่ลง' : coarse ? 'ลากนิ้วซ้ายเลือกที่ลง' : 'กด W A S D เลือกที่ลง', .24 + (big + 8) / h, '#fff', 18); } else if (a.down) { say('ล้มแล้ว! คลานหนีก่อน', .24, '#ffd21f'); if (!a.use) say(a.med ? (coarse ? 'กดปุ่มกล่องยาเพื่อลุก' : `กด ${a.key ? ',' : 'H'} ใช้กล่องพยาบาลเพื่อลุก`) : 'ให้เพื่อนเข้ามาใกล้เพื่อช่วยลุก', .24 + (big + 8) / h, '#fff', 18); } else if (a.sh > 0) say(`โล่ป้องกัน ${Math.ceil(a.sh)}`, .24, '#7fe6ff'); else if (a.out) say('รีบเข้าวงสีขาวในแผนที่', .24, '#ffd21f'); else if (G.alert > 0) say('วงเริ่มบีบแล้ว', .24, '#ffd21f'); if (a.koT > 0) say(`เก็บ ${a.koN} ได้!`, .68, '#ffd21f', big * .85); else if (a.noteT > 0) say(a.note, .68, '#fff', big * .75); }
   if (a.alive && !coarse && (a.near || a.car >= 0)) txt(a.car >= 0 ? `กด ${a.key ? 'L' : 'E'} ลงจากรถ` : `กด ${a.key ? 'L' : 'E'} ขึ้นรถ`, cx, Y + h * .76, 17, '#fff', 'center');
@@ -610,16 +614,16 @@ function guns(id, key) {
 }
 const soundLabel = () => { $('sSound').textContent = S.mute ? 'เปิดเสียง' : 'ปิดเสียง'; };
 function initMenu() {
-  seg('oDiff', [['ง่าย', 0], ['กลาง', 1], ['เก่ง', 2]], 'diff'); seg('oLives', [['1', 1], ['3', 3], ['5', 5]], 'lives'); seg('oBots', [['5', 5], ['11', 11], ['15', 15]], 'bots'); seg('oTeam', [['ทีมเดียวกัน', 1], ['สู้กันเอง', 0]], 'team'); seg('oAssist', [['เปิด', 1], ['ปิด', 0]], 'assist'); seg('hats', HATS.map((h, i) => [h, i]), 'hat', refreshMenuAvatar);
-  const cs = () => $('colors').replaceChildren(...COLORS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); b.setAttribute('aria-pressed', S.color === i); b.onclick = () => { S.color = i; save(); cs(); refreshMenuAvatar(); }; return b; })); cs();
+  seg('oDiff', [['ง่าย', 0], ['กลาง', 1], ['เก่ง', 2]], 'diff'); seg('oLives', [['1', 1], ['3', 3], ['5', 5]], 'lives'); seg('oBots', [['5', 5], ['11', 11], ['15', 15]], 'bots'); vsPick();; seg('oAssist', [['เปิด', 1], ['ปิด', 0]], 'assist');
+  const looks = () => { refreshMenuAvatar(); for (const id of ['hats', 'hatsB']) seg(id, HATS.map((h, i) => [h, i]), 'hat', looks); for (const id of ['colors', 'colorsB']) $(id).replaceChildren(...COLORS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); b.setAttribute('aria-pressed', S.color === i); b.onclick = () => { S.color = i; save(); looks(); if (Net.on) drawLobby(); }; return b; })); }; looks();
   $('name').value = S.name; $('name').oninput = e => { S.name = e.target.value; save(); };
   const H = coarse ? [['มือถือและแท็บเล็ต', 'นิ้วซ้ายลากเพื่อเดิน นิ้วขวาลากเพื่อหันกล้อง ปุ่มยิงกดค้างแล้วลากเล็งได้ เดินชนของเพื่อเก็บ']] : [['ผู้เล่น 1', 'W A S D เดิน, เมาส์เล็ง, คลิกซ้ายยิง, คลิกขวาซูม, Space โดด, Q หรือลูกกลิ้งสลับอาวุธ, R เติมกระสุน, H กล่องพยาบาล, G ยาน้ำ, E ขึ้นลงรถ, P พัก'], ['ผู้เล่น 2 (แบ่งจอ)', 'ลูกศรขึ้นลงเดิน, ซ้ายขวาหัน, Enter ยิง, Shift ขวาโดด, / สลับอาวุธ, จุลภาค (,) กล่องพยาบาล, M ยาน้ำ, L ขึ้นลงรถ เกมช่วยเล็งให้']];
   H.push(['กติกา', 'กระโดดร่มลงสนาม เก็บปืนกับเกราะ แล้วอยู่ในวงให้ได้ ใครเหลือเป็นคนสุดท้ายชนะ ทุกคนมีเลือด 200 กล่องพยาบาลเพิ่ม 150 ยาน้ำเพิ่ม 60'], ['ล้มและโล่', 'เลือดเหลือ 10% โล่จะกันกระสุนให้ 5 วินาที ครั้งเดียวต่อชีวิต ถ้าเลือดหมดจะล้มและคลาน ใช้กล่องพยาบาลลุกเอง หรือให้เพื่อนมายืนใกล้ ๆ 3 วินาที'], ['รถ', 'นั่งได้ 4 คน คนแรกขับ คนอื่นยิงได้ ขับชนคู่แข่งแล้วเลือดหมดทันที']); $('howto').replaceChildren(...H.flatMap(([a, b]) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = a; p.textContent = b; return [h, p]; }));
-  const conf = () => ({ seed: Math.random() * 1e9 | 0, bots: S.bots, diff: S.diff, lives: S.lives, team: S.team, map: S.map }); let last;
+  const conf = () => ({ seed: Math.random() * 1e9 | 0, bots: S.vs === 2 ? 0 : S.bots, diff: S.diff, lives: S.lives, team: S.vs ? 0 : 1, map: S.map }); let last;
   maps();
   const go = o => { last = o; audioOn(); startMatch({ ...conf(), ...o }); };
-  let pend = null; const load = o => { pend = o; $('home').hidden = true; $('load').hidden = false; $('p2load').hidden = !o.split; $('p1name').hidden = !o.split; $('loading').hidden = true; $('menu').scrollTop = 0; };
-  $('solo').onclick = () => load({ team: 1 }); $('split').onclick = () => load({ split: true }); $('deploy').onclick = () => go(pend); $('loadBack').onclick = () => { $('home').hidden = $('loading').hidden = false; $('load').hidden = true; };
+  let pend = null; const load = o => { pend = o; $('home').hidden = true; $('load').hidden = false; $('p2load').hidden = !o.split; $('p1name').hidden = $('vsBoxA').hidden = !o.split; $('loading').hidden = true; $('menu').scrollTop = 0; };
+  $('solo').onclick = () => load({ team: 1, bots: S.bots }); $('split').onclick = () => load({ split: true }); $('deploy').onclick = () => go(pend); $('loadBack').onclick = () => { $('home').hidden = $('loading').hidden = false; $('load').hidden = true; };
   allGuns(); $('split').hidden = coarse;
   const enter = code => { audioOn(); $('home').hidden = $('join').hidden = true; $('lobby').hidden = false; $('menu').scrollTop = 0; const p = Net.open(code); drawLobby(); p.then(() => { if (Net.on) { netSend(); netRead(); } if (!$('lobby').hidden) drawLobby(); }); };
   $('online').onclick = () => { if (!WEB) return enter(); $('home').hidden = true; $('join').hidden = false; $('menu').scrollTop = 0; };
@@ -631,7 +635,7 @@ function initMenu() {
   { const c = location.hash.slice(1); if (WEB && /^\d{5}$/.test(c)) { $('home').hidden = true; $('join').hidden = false; $('code').value = c; $('jname').focus(); } }
   $('jname').value = S.name; $('jname').oninput = e => { S.name = $('name').value = e.target.value; save(); }; $('name').addEventListener('input', () => { $('jname').value = S.name; });
   const leave = () => { Net.close(); $('home').hidden = false; $('lobby').hidden = true; }; $('leaveNet').onclick = leave;
-  $('startNet').onclick = () => { if (!Net.isHost()) return; audioOn(); startMatch({ ...conf(), id: Math.random().toString(36).slice(2, 10), net: true }); netSend(); };
+  $('startNet').onclick = () => { if (!Net.isHost() || S.vs === 2 && !Net.others().length) return; audioOn(); startMatch({ ...conf(), id: Math.random().toString(36).slice(2, 10), net: true }); netSend(); };
   $('sMain').onclick = () => { if (paused) return pause(false); if (G?.net) { toMenu(); netSend(); drawLobby(); } else go(last); };
   $('sBack').onclick = () => { const n = G?.net; toMenu(); if (n) leave(); }; $('sSound').onclick = () => { S.mute = S.mute ? 0 : 1; save(); soundLabel(); }; $('pauseBtn').onclick = () => pause(true);
   for (const b of ['solo', 'split', 'online']) $(b).disabled = false; $('loading').textContent = 'กระโดดร่มลงสนาม เก็บปืนของเล่น แล้วอยู่ในวงให้ได้นานที่สุด';

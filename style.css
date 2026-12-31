@@ -93,3 +93,7 @@ h3{font-size:17px;font-weight:600;margin:14px 0 6px}
 #codeBox{background:#fff;border-radius:8px;padding:12px 16px;margin:10px 0;text-align:center}
 #codeNow{display:block;font-size:46px;line-height:1.15;font-weight:600;letter-spacing:.1em;user-select:text;-webkit-user-select:text}
 #invite{min-height:52px;text-align:center;overflow-wrap:anywhere;margin-top:8px;font-weight:600}
+#hats,#hatsB{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#hats button,#hatsB button{padding:0 2px;font-size:14px;line-height:1.2}
+.vs{display:grid;gap:6px;margin-bottom:12px}.vs button{background:#fff;border-radius:8px;padding:9px 14px;text-align:left}
+.vs [aria-pressed=true]{background:var(--ink);color:#fff}.vs b{display:block;font-weight:600;line-height:1.35}.vs span{display:block;font-size:13px;line-height:1.35}
+#hatsB{margin-top:8px}

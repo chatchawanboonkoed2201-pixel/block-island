@@ -285,7 +285,7 @@ const WEAPONS = [
   { n: 'จรวดโฟม', dmg: 130, cd: 1.2, mag: 1, rel: 2.2, sp: .004, range: 85, boom: 4.5, geo: [[0, .1, -.3, .26, .26, 1.3, '#0ca5b0'], [0, -.14, 0, .12, .26, .16, '#23334a'], [0, .1, -1.0, .34, .34, .16, '#ff7a1a'], [0, .1, .4, .32, .32, .14, '#23334a'], [0, .3, -.2, .06, .14, .2, '#ffd21f']] },
 ];
 const COLORS = ['#f0382b', '#1c7ed6', '#2f9e44', '#f08c00', '#e64980', '#7048e8', '#0ca5b0', '#5c4033'];
-const HATS = ['งอบ', 'แก๊ป', 'มงกุฎ', 'ผมตั้ง', 'นักสู้'], FIGHTER = 4;
+const HATS = ['งอบ', 'แก๊ป', 'มงกุฎ', 'ผมตั้ง', 'นักสู้', 'เจ้าหญิงแมว', 'เจ้าหญิงหูฟัง', 'เจ้าหญิงราตรี'], FIGHTER = 4, OUTFITS = {};
 const HATGEO = [
   c => [[0, .3, 0, 1, .1, 1, '#e3b550'], [0, .4, 0, .72, .12, .72, '#d9a53f'], [0, .51, 0, .42, .12, .42, '#e3b550']],
   c => [[0, .33, 0, .6, .2, .6, c], [0, .27, -.42, .5, .07, .3, '#fff']],
@@ -319,7 +319,7 @@ function makeAvatar(color, hat) {
   weaponGeos ||= WEAPONS.map(w => gunGeo(w.geo));
   chuteGeo ||= (() => { const l = []; for (let i = -3; i <= 3; i++) l.push([i * .75, 3.9 - i * i * .13, 0, .76, .3, 2.6, i % 2 ? '#fff' : '#f0382b']); for (const a of [-1, 1]) for (const b of [-.6, .6]) l.push([a * .8, 2.7, b * .6, .04, 2.1, .04, '#fff']); return boxesGeo(l); })();
   const skin = '#ffcf9e', pants = '#23334a', M = partMat();
-  const g = limbCache[color + hat] ||= hat === FIGHTER ? fighterGeo(color) : {
+  const g = limbCache[color + hat] ||= hat === FIGHTER ? fighterGeo(color) : OUTFITS[hat] ? OUTFITS[hat](color) : {
     torso: boxesGeo([[0, 0, 0, .84, .72, .44, color], [0, .05, -.23, .3, .26, .02, '#ffffff'], [0, .05, .3, .56, .5, .2, '#ffd21f']]),
     head: boxesGeo([[0, 0, 0, .54, .54, .54, skin], [-.12, .05, -.275, .08, .13, .02, '#10243a'], [.12, .05, -.275, .08, .13, .02, '#10243a'], [0, -.13, -.275, .2, .05, .02, '#b5432f'], ...HATGEO[hat](color)]),
     arm: boxesGeo([[0, -.2, 0, .26, .44, .32, color], [0, -.52, 0, .25, .22, .3, skin]]),
