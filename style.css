@@ -98,3 +98,6 @@ h3{font-size:17px;font-weight:600;margin:14px 0 6px}
 .vs{display:grid;gap:6px;margin-bottom:12px}.vs button{background:#fff;border-radius:8px;padding:9px 14px;text-align:left}
 .vs [aria-pressed=true]{background:var(--ink);color:#fff}.vs b{display:block;font-weight:600;line-height:1.35}.vs span{display:block;font-size:13px;line-height:1.35}
 #hatsB,#chusB{margin-top:8px}
+.vs.two{grid-template-columns:1fr 1fr}.duelopt{margin-bottom:12px}
+#tSlide{right:calc(var(--r) + 140px);bottom:calc(var(--b) + 166px);background:#7a4fd6aa}
+.duel #pauseBtn{left:auto;margin:0;right:max(14px,env(safe-area-inset-right))}.duel #viewBtn{left:auto;margin:0;right:calc(max(14px,env(safe-area-inset-right)) + 50px)}

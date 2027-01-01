@@ -1,7 +1,7 @@
 // ภาพสมจริง: พื้นผิว แสง ท้องฟ้า น้ำ หญ้า (สร้างเองทั้งหมด ไม่ต้องโหลดรูป)
 if (window.THREE) THREE.ColorManagement.legacyMode = false;
 const SUN = window.THREE && new THREE.Vector3(.56, .62, .42).normalize();
-const SKYC = [{ hor: '#c4e0ea', top: '#2f8fc4', fog: '#b9d6de' }, { hor: '#dfe6dc', top: '#4a97bd', fog: '#ccd8d2' }];
+const SKYC = [{ hor: '#c4e0ea', top: '#2f8fc4', fog: '#b9d6de' }, { hor: '#dfe6dc', top: '#4a97bd', fog: '#ccd8d2' }, { hor: '#ffd9ec', top: '#7fa8ec', fog: '#dfdcf2' }, { hor: '#ffe3c2', top: '#6f9fe0', fog: '#dfe0ea' }, { hor: '#e4f0fb', top: '#6fa6dc', fog: '#dfeaf4' }, { hor: '#ffe2b0', top: '#5f9fdc', fog: '#f0d9ae' }, { hor: '#f3e3cf', top: '#6a9fda', fog: '#d5dde0' }];
 
 /* ---------- ชนิดพื้นผิว แยกตามสีเดิมของแมพ ---------- */
 const SURF = {}, surf = (t, s) => s.split(' ').forEach(c => { SURF['#' + c] = t; });

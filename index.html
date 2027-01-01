@@ -2,11 +2,11 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>ศึกเกาะบล็อก</title>
-<meta name="claude:search" content="A 3D blocky third-person shooter and battle royale game in Thai for families. Players parachute onto a Thai toy-brick island or a brick farm town with a hilltop church, choose toy blasters, drive cars, use medkits, crawl and get revived when knocked down, and stay inside the shrinking zone. Play alone against bots, two players on a split screen, or online on several devices. Bright and bloodless; similar in feel to block-avatar and last-one-standing games.">
+<title>Paopao land</title>
+<meta name="claude:search" content="Paopao land: a 3D blocky team duel and last-one-standing game in Thai for families, with first-person and third-person views. Fight short 1v1 to 5v5 rounds in five arenas: bubble plaza, toy factory, snow valley, desert city and knight castle, or parachute onto a Thai toy-brick island or a brick farm town with a hilltop church, choose toy blasters, drive cars, use medkits, crawl and get revived when knocked down, and stay inside the shrinking zone. Play alone against bots, two players on a split screen, or online on several devices. Bright and bloodless; similar in feel to block-avatar and last-one-standing games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -16,6 +16,7 @@
   <div id="stick"><i></i></div>
   <button id="tFire" class="tb">ยิง</button>
   <button id="tJump" class="tb">โดด</button>
+  <button id="tSlide" class="tb" hidden>พุ่ง</button>
   <button id="tAim" class="tb">เล็ง</button>
   <button id="tSwap" class="tb">สลับ<br>อาวุธ</button>
   <button id="tReload" class="tb">เติม</button>
@@ -28,7 +29,7 @@
 
 <main id="menu">
   <header>
-    <h1>ศึกเกาะบล็อก</h1>
+    <h1>Paopao land</h1>
     <p id="loading">กำลังโหลดแมพ…</p>
   </header>
   <section id="home">
@@ -38,6 +39,11 @@
       <div class="sw" id="colors" role="group" aria-label="สีเสื้อ"></div>
       <div class="seg" id="hats" role="group" aria-label="ชุด"></div>
       <div class="seg" id="chus" role="group" aria-label="ร่มชูชีพ"></div>
+    </div>
+    <div class="vs two" id="modeA" role="group" aria-label="โหมดเกม"></div>
+    <div class="opts duelopt" id="duelA">
+      <div><span>ขนาดทีม</span><div class="seg" id="sizeA"></div></div>
+      <div><span>ชนะกี่รอบ</span><div class="seg" id="winA"></div></div>
     </div>
     <div class="maps" id="mapA" role="group" aria-label="เลือกแมพ"></div>
     <div class="modes">
@@ -58,7 +64,7 @@
   <section id="load" hidden>
     <h2>เลือกอาวุธก่อนลงสนาม</h2>
     <p>ฟรีทุกชิ้น เลือกได้คนละ 4 ชิ้น</p>
-    <div id="vsBoxA"><h3>โหมด</h3><div class="vs" id="vsA"></div></div>
+    <div id="vsBoxA"><h3>แบ่งทีม</h3><div class="vs" id="vsA"></div></div>
     <h3 id="p1name">ผู้เล่น 1</h3>
     <div class="guns" id="g1a"></div>
     <div id="p2load"><h3>ผู้เล่น 2</h3><div class="guns" id="g2a"></div></div>
@@ -85,7 +91,13 @@
     <div id="codeBox" hidden><span>รหัสห้อง</span><strong id="codeNow"></strong><button id="invite" class="go two">ส่งลิงก์ชวนเพื่อน</button></div>
     <p id="lobbyMsg" role="status"></p>
     <ul id="peers"></ul>
-    <div id="vsBoxB"><h3>โหมด</h3><div class="vs" id="vsB"></div></div>
+    <h3>รูปแบบเกม (หัวห้องเป็นคนเลือก)</h3>
+    <div class="vs two" id="modeB" role="group" aria-label="โหมดเกม"></div>
+    <div class="opts duelopt" id="duelB">
+      <div><span>ขนาดทีม</span><div class="seg" id="sizeB"></div></div>
+      <div><span>ชนะกี่รอบ</span><div class="seg" id="winB"></div></div>
+    </div>
+    <div id="vsBoxB"><h3>แบ่งทีม</h3><div class="vs" id="vsB"></div></div>
     <h3>แมพ (หัวห้องเป็นคนเลือก)</h3>
     <div class="maps" id="mapB"></div>
     <h3>ชุดและสีของคุณ</h3>
@@ -114,19 +126,21 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://unpkg.com/three@0.147.0/build/three.min.js"><\/script>')</script>
-<script src="config.js?v=8"></script>
-<script src="rooms.js?v=8"></script>
-<script src="gfx.js?v=8"></script>
-<script src="town.js?v=8"></script>
-<script src="shapes.js?v=8"></script>
-<script src="dragon.js?v=8"></script>
-<script src="bunny.js?v=8"></script>
-<script src="world.js?v=8"></script>
-<script src="weapons.js?v=8"></script>
-<script src="outfits.js?v=8"></script>
-<script src="net.js?v=8"></script>
-<script src="cars.js?v=8"></script>
-<script src="fpp.js?v=8"></script>
-<script src="game.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="rooms.js?v=9"></script>
+<script src="gfx.js?v=9"></script>
+<script src="town.js?v=9"></script>
+<script src="arena.js?v=9"></script>
+<script src="shapes.js?v=9"></script>
+<script src="dragon.js?v=9"></script>
+<script src="bunny.js?v=9"></script>
+<script src="world.js?v=9"></script>
+<script src="weapons.js?v=9"></script>
+<script src="outfits.js?v=9"></script>
+<script src="net.js?v=9"></script>
+<script src="cars.js?v=9"></script>
+<script src="duel.js?v=9"></script>
+<script src="fpp.js?v=9"></script>
+<script src="game.js?v=9"></script>
 </body>
 </html>
