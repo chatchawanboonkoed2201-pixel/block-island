@@ -7,7 +7,7 @@ const fwd = (yaw, pitch) => V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch),
 const angDiff = (a, b) => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /* ---------- ค่าที่ผู้เล่นเลือก ---------- */
-const S = { name: '', color: 0, hat: 0, chu: 0, diff: 0, lives: 3, bots: 11, vs: 0, assist: 1, gfx: 1, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
+const S = { name: '', color: 0, hat: 0, chu: 0, diff: 0, lives: 3, bots: 11, vs: 0, assist: 1, gfx: 1, fpp: 0, mute: 0, map: 1, g1: [10, 7, 9, 19], g2: [16, 13, 8, 14] };
 const MAXHP = 200, DOWNHP = 100, CARHIT = 9999, KIT = { med: 2, drink: 3, armor: 100 }, MAINS = WEAPONS.map((w, i) => i).slice(2), PICKS = 4, BAG = 7;
 try { const o = JSON.parse(localStorage.getItem('block-island') || '{}'); for (const k in S) if (typeof o[k] === typeof S[k]) S[k] = o[k]; } catch {}
 for (const k of ['g1', 'g2']) S[k] = Array.isArray(S[k]) ? [...new Set(S[k])].filter(g => MAINS.includes(g)).slice(0, PICKS) : [2, 3];
@@ -153,7 +153,7 @@ function rayActors(o, d, max, me) {
   for (const b of actors) if (enemy(me, b) && targetable(b)) { const p = b.pos, h = World.rayBox([p.x - .5, p.y, p.z - .5, p.x + .5, p.y + (b.down ? .8 : 1.98), p.z + .5], o, d); if (h < t) { t = h; best = b; } }
   return [best, t];
 }
-function muzzle(a) { const c = Math.cos(a.yaw), s = Math.sin(a.yaw); return V(a.pos.x + c * .42 - s * .9, a.pos.y + 1.4, a.pos.z - s * .42 - c * .9); }
+function muzzle(a) { if (inFpp(a)) { const f = fwd(a.yaw, a.pitch), q = a.ads ? .02 : .24; return V(a.pos.x + Math.cos(a.yaw) * q + f.x * .9, a.camY + 1.5 + f.y * .9, a.pos.z - Math.sin(a.yaw) * q + f.z * .9); } const c = Math.cos(a.yaw), s = Math.sin(a.yaw); return V(a.pos.x + c * .42 - s * .9, a.pos.y + 1.4, a.pos.z - s * .42 - c * .9); }
 function fire(a, dir) {
   const w = WEAPONS[a.w]; a.cd = w.cd; a.swing = w.melee ? .4 : .08; a.shq++; a.inv = 0;
   sfx(a.w, a.pos);
@@ -320,7 +320,7 @@ function control(a, dt) {
     const sn = (a.ads ? (WEAPONS[a.w].zoom ? .35 : .6) : 1); a.yaw -= (mouse.dx * .0023 + tch.dx * .0065) * sn; a.pitch = clamp(a.pitch - (mouse.dy * .0021 + tch.dy * .005) * sn, -1.25, 1.1); if (Math.abs(mouse.dx) + Math.abs(tch.dx) > 1) a.lookT = 1.5; mouse.dx = mouse.dy = tch.dx = tch.dy = 0;
     ix = (K('KeyD') ? 1 : 0) - (K('KeyA') ? 1 : 0) + tch.x; iz = (K('KeyS') ? 1 : 0) - (K('KeyW') ? 1 : 0) + tch.y; jump = K('Space') || tch.jump; trig = mouse.fire || tch.fire; run = !K('ShiftLeft') || locals.length > 1;
     if (!a.chute && a.inv > 0 && a.pitch < -.06 && !a.ads) a.pitch += (-.05 - a.pitch) * Math.min(1, dt * 5); // ลงถึงพื้นแล้วเงยหน้าให้เอง
-    a.ads = (mouse.ads || tch.ads) && !WEAPONS[a.w].melee && !a.chute && !a.down && a.car < 0; if (E('KeyH')) startUse(a, 'med'); if (E('KeyG')) startUse(a, 'drink'); if (E('KeyE') || E('KeyF')) carKey(a); if (E('KeyQ')) cycle(a, 1); if (E('KeyR') && WEAPONS[a.w].mag > a.mag[a.w] && !a.rel) a.rel = WEAPONS[a.w].rel;
+    a.ads = (mouse.ads || tch.ads) && !WEAPONS[a.w].melee && !a.chute && !a.down && a.car < 0; if (E('KeyV')) toggleView(); if (E('KeyH')) startUse(a, 'med'); if (E('KeyG')) startUse(a, 'drink'); if (E('KeyE') || E('KeyF')) carKey(a); if (E('KeyQ')) cycle(a, 1); if (E('KeyR') && WEAPONS[a.w].mag > a.mag[a.w] && !a.rel) a.rel = WEAPONS[a.w].rel;
     for (let i = 0; i < BAG; i++) if (E('Digit' + (i + 1)) && a.guns[i] != null) { a.w = a.guns[i]; a.rel = 0; }
   }
   const l = Math.hypot(ix, iz); if (l > 1) { ix /= l; iz /= l; }
@@ -337,6 +337,7 @@ function control(a, dt) {
 function carKey(a) { if (a.car >= 0) getOut(a); else if (!a.down && !a.chute) { const c = enterCar(a); if (c) getIn(a, c); } }
 function camOf(a) { // ตำแหน่งกล้องเหนือไหล่
   const f = fwd(a.yaw, a.pitch), rx = Math.cos(a.yaw), rz = -Math.sin(a.yaw), riding = a.car >= 0, head = V(a.pos.x, a.camY + (a.down ? .9 : riding ? 2.1 : 1.7), a.pos.z); if (a.ads && WEAPONS[a.w].zoom) return [head, f, 0];
+  if (inFpp(a)) return [V(a.pos.x, a.camY + (a.down ? .62 : riding ? 1.74 : 1.66), a.pos.z), f, 0];
   const sd = a.chute || riding && a.seat === 0 ? 0 : a.ads ? .7 : .95, back = a.chute ? 10.5 : riding ? 7.5 : a.ads ? 2.3 : 4.9, off = V(rx * sd - f.x * back, (a.chute ? 2.6 : .25) - f.y * back, rz * sd - f.z * back), L = off.length(); off.divideScalar(L);
   const t = Math.min(L, Math.max(.15, World.ray(head, off, L + .3) - .3)); return [head.addScaledVector(off, t), f, t];
 }
@@ -403,7 +404,7 @@ function startMatch(o) { // o: {seed,bots,diff,lives,team,net,split,id,t,late}
   for (const [l, g] of [[locals[0], S.g1], [locals[1], S.g2]]) if (l) { l.guns = [0, 1, ...g].sort((a, b) => a - b); l.w = g.find(k => !WEAPONS[k].melee) ?? g[0] ?? 1; }
   G.total = actors.length; spawnItems(o.seed); spawnCars();
   for (const a of actors) dropIn(a, true); if (o.late) { locals[0].alive = false; }
-  mode = 'play'; paused = false; document.body.classList.add('play'); $('sheet').hidden = true; $('touch').hidden = !coarse; $('pauseBtn').hidden = !coarse; tch.ads = false; $('tAim').classList.remove('on'); edge.clear(); mouse.fire = false; lock(); audioOn(); resize();
+  mode = 'play'; paused = false; document.body.classList.add('play'); $('sheet').hidden = true; $('touch').hidden = !coarse; $('pauseBtn').hidden = $('viewBtn').hidden = !coarse; tch.ads = false; $('tAim').classList.remove('on'); edge.clear(); mouse.fire = false; lock(); audioOn(); resize();
 }
 const humansIn = () => actors.filter(a => a.kind !== 'bot' && a.lives > 0 && !(a.away > 15)), botsIn = () => actors.filter(a => a.kind === 'bot' && a.lives > 0);
 function judge() {
@@ -418,7 +419,7 @@ function finish(w) {
   sfx(win ? 'win' : 'lose'); if (win) for (const l of locals) if (l.alive) for (let i = 0; i < 4; i++) burst(V(l.pos.x, l.pos.y + 2.5, l.pos.z), COLORS, 28, 12); G.winName = w[0] === 'one' ? byId(w[1])?.name || '' : '';
 }
 function showEnd() {
-  mode = 'end'; document.exitPointerLock?.(); $('touch').hidden = $('pauseBtn').hidden = true; const n = G.net;
+  mode = 'end'; document.exitPointerLock?.(); $('touch').hidden = $('pauseBtn').hidden = $('viewBtn').hidden = true; const n = G.net;
   $('sTitle').textContent = G.win ? (G.over[0] === 'team' && (G.split || n) ? 'ทีมเราชนะ!' : 'ที่ 1 ของสนาม!') : G.winName ? `${G.winName} ชนะ` : 'เกือบแล้ว!';
   if (G.split && !G.team && G.over[0] === 'one' && G.winName) $('sTitle').textContent = `${G.winName} ชนะ!`; $('sText').textContent = G.win ? 'เก่งมาก เก็บครบทั้งสนามเลย' : 'ลองใหม่อีกรอบ เข้าวงให้ไวแล้วเก็บเกราะก่อนนะ';
   const st = [...(G.split && !G.team ? [] : [['อันดับ', G.rank]]), ...locals.map(l => [locals.length > 1 ? l.name : 'เก็บได้', l.kills + ' คน'])]; $('sStats').replaceChildren(...st.map(([a, b]) => { const d = document.createElement('div'), t = document.createElement('dt'), v = document.createElement('dd'); t.textContent = a; v.textContent = b; d.append(t, v); return d; }));
@@ -428,7 +429,7 @@ function pause(v) {
   if (mode !== 'play') return; paused = v; $('sheet').hidden = !v; keys.clear(); mouse.fire = mouse.ads = false; tch.fire = false;
   if (!v) return lock(); document.exitPointerLock?.(); $('sTitle').textContent = 'พักก่อน'; $('sText').textContent = G.net ? 'เกมหลายเครื่องยังเดินต่ออยู่ ระวังตัวด้วยนะ' : 'เกมหยุดรออยู่ กดเล่นต่อเมื่อพร้อม'; $('sStats').replaceChildren(); $('sMain').firstElementChild.textContent = 'เล่นต่อ'; $('sSound').hidden = false; soundLabel();
 }
-function toMenu() { document.exitPointerLock?.(); clearMatch(); setMap(S.map); mode = 'menu'; paused = false; document.body.classList.remove('play'); $('sheet').hidden = $('touch').hidden = $('pauseBtn').hidden = true; $('touch').hidden = true; if (!Net.on) { $('home').hidden = $('loading').hidden = false; $('load').hidden = true; } }
+function toMenu() { document.exitPointerLock?.(); clearMatch(); setMap(S.map); mode = 'menu'; paused = false; document.body.classList.remove('play'); $('sheet').hidden = $('touch').hidden = $('pauseBtn').hidden = $('viewBtn').hidden = true; $('touch').hidden = true; if (!Net.on) { $('home').hidden = $('loading').hidden = false; $('load').hidden = true; } }
 
 /* ---------- เชื่อมหลายเครื่อง ---------- */
 let sendT = 0, lastM = null, lobbyT = 0;
@@ -523,8 +524,8 @@ function renderPlay() {
   locals.forEach((a, i) => {
     const cam = cams[i]; let v = a; if (!a.alive && a.lives <= 0) { v = a.watch && a.watch.alive && actors.includes(a.watch) ? a.watch : a.watch = actors.find(b => b.alive && b.kind !== 'bot') || actors.find(b => b.alive) || a; }
     if (v !== a && !v.camY) v.camY = v.pos.y; const [c, f, back] = camOf(v); cam.position.copy(c); cam.lookAt(c.clone().add(f));
-    const zoom = v.ads && WEAPONS[v.w].zoom, fov = zoom ? 20 : v.ads ? 48 : 66; v.fov = v.fov ? v.fov + (fov - v.fov) * .25 : fov;
-    v.av.root.visible = v.alive && back > .9; draw(cam, vs[i], v.fov, v.pos); v.av.root.visible = v.alive; drawHud(a, v, vs[i], cam);
+    const zoom = v.ads && WEAPONS[v.w].zoom, fp = inFpp(v), fov = zoom ? 20 : v.ads ? 48 : fp ? 74 : 66; v.fov = v.fov ? v.fov + (fov - v.fov) * .25 : fov;
+    const drv = fp && v.car >= 0 && v.seat === 0, sh = fp && !drv && v.alive && renderer.shadowMap.enabled; v.av.root.visible = v.alive && (drv || sh || back > .9); if (drv) v.av.head.visible = false; if (sh) Hands.shadowOnly(v, true); draw(cam, vs[i], v.fov, v.pos); if (sh) Hands.shadowOnly(v, false); v.av.head.visible = true; v.av.root.visible = v.alive; if (fp) Hands.draw(v, vs[i]); drawHud(a, v, vs[i], cam);
   });
   if (coarse && locals[0]) { const a = locals[0], c = $('tCar'), set = (e, t) => { if (e.textContent !== t) e.textContent = t; }; set($('tMed'), 'กล่องยา ' + a.med); set($('tDrink'), 'ยาน้ำ ' + a.drink); set(c, a.car >= 0 ? 'ลงรถ' : 'ขึ้นรถ'); c.hidden = !(a.alive && (a.near || a.car >= 0)); }
   if (vs.length > 1) { hx.fillStyle = '#10243a'; W >= HH ? hx.fillRect(W / 2 - 2, 0, 4, HH) : hx.fillRect(0, HH / 2 - 2, W, 4); }
@@ -621,10 +622,10 @@ function guns(id, key) {
 }
 const soundLabel = () => { $('sSound').textContent = S.mute ? 'เปิดเสียง' : 'ปิดเสียง'; };
 function initMenu() {
-  seg('oDiff', [['ง่าย', 0], ['กลาง', 1], ['เก่ง', 2]], 'diff'); seg('oLives', [['1', 1], ['3', 3], ['5', 5]], 'lives'); seg('oBots', [['5', 5], ['11', 11], ['15', 15]], 'bots'); vsPick();; seg('oGfx', [['สวย', 1], ['ลื่น', 0]], 'gfx', () => { lowFx = 0; gfx(); }); seg('oAssist', [['เปิด', 1], ['ปิด', 0]], 'assist');
+  seg('oDiff', [['ง่าย', 0], ['กลาง', 1], ['เก่ง', 2]], 'diff'); seg('oLives', [['1', 1], ['3', 3], ['5', 5]], 'lives'); seg('oBots', [['5', 5], ['11', 11], ['15', 15]], 'bots'); vsPick(); viewLabel(); $('viewBtn').onclick = () => { if (mode === 'play') toggleView(); }; seg('oGfx', [['สวย', 1], ['ลื่น', 0]], 'gfx', () => { lowFx = 0; gfx(); }); seg('oAssist', [['เปิด', 1], ['ปิด', 0]], 'assist');
   const looks = () => { refreshMenuAvatar(); for (const id of ['hats', 'hatsB']) seg(id, HATS.map((h, i) => [h, i]), 'hat', () => { chuShow = 0; looks(); }); for (const id of ['chus', 'chusB']) seg(id, CHUTES.map((h, i) => ['ร่ม' + h, i]), 'chu', () => { chuShow = now + 5; looks(); }); for (const id of ['colors', 'colorsB']) $(id).replaceChildren(...COLORS.map((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.style.background = c; b.setAttribute('aria-label', 'สีที่ ' + (i + 1)); b.setAttribute('aria-pressed', S.color === i); b.onclick = () => { S.color = i; save(); looks(); if (Net.on) drawLobby(); }; return b; })); }; looks();
   $('name').value = S.name; $('name').oninput = e => { S.name = e.target.value; save(); };
-  const H = coarse ? [['มือถือและแท็บเล็ต', 'นิ้วซ้ายลากเพื่อเดิน นิ้วขวาลากเพื่อหันกล้อง ปุ่มยิงกดค้างแล้วลากเล็งได้ เดินชนของเพื่อเก็บ']] : [['ผู้เล่น 1', 'W A S D เดิน, เมาส์เล็ง, คลิกซ้ายยิง, คลิกขวาซูม, Space โดด, Q หรือลูกกลิ้งสลับอาวุธ, R เติมกระสุน, H กล่องพยาบาล, G ยาน้ำ, E ขึ้นลงรถ, P พัก'], ['ผู้เล่น 2 (แบ่งจอ)', 'ลูกศรขึ้นลงเดิน, ซ้ายขวาหัน, Enter ยิง, Shift ขวาโดด, / สลับอาวุธ, จุลภาค (,) กล่องพยาบาล, M ยาน้ำ, L ขึ้นลงรถ เกมช่วยเล็งให้']];
+  const H = coarse ? [['มือถือและแท็บเล็ต', 'นิ้วซ้ายลากเพื่อเดิน นิ้วขวาลากเพื่อหันกล้อง ปุ่มยิงกดค้างแล้วลากเล็งได้ เดินชนของเพื่อเก็บ ปุ่ม TPP/FPP ด้านบนใช้สลับมุมมอง']] : [['ผู้เล่น 1', 'W A S D เดิน, เมาส์เล็ง, คลิกซ้ายยิง, คลิกขวาซูม, Space โดด, Q หรือลูกกลิ้งสลับอาวุธ, R เติมกระสุน, H กล่องพยาบาล, G ยาน้ำ, E ขึ้นลงรถ, V สลับมุมมอง TPP กับ FPP, P พัก'], ['ผู้เล่น 2 (แบ่งจอ)', 'ลูกศรขึ้นลงเดิน, ซ้ายขวาหัน, Enter ยิง, Shift ขวาโดด, / สลับอาวุธ, จุลภาค (,) กล่องพยาบาล, M ยาน้ำ, L ขึ้นลงรถ เกมช่วยเล็งให้']];
   H.push(['กติกา', 'กระโดดร่มลงสนาม เก็บปืนกับเกราะ แล้วอยู่ในวงให้ได้ ใครเหลือเป็นคนสุดท้ายชนะ ทุกคนมีเลือด 200 กล่องพยาบาลเพิ่ม 150 ยาน้ำเพิ่ม 60'], ['ล้มและโล่', 'เลือดเหลือ 10% โล่จะกันกระสุนให้ 5 วินาที ครั้งเดียวต่อชีวิต ถ้าเลือดหมดจะล้มและคลาน ใช้กล่องพยาบาลลุกเอง หรือให้เพื่อนมายืนใกล้ ๆ 3 วินาที'], ['รถ', 'นั่งได้ 4 คน คนแรกขับ คนอื่นยิงได้ ขับชนคู่แข่งแล้วเลือดหมดทันที']); $('howto').replaceChildren(...H.flatMap(([a, b]) => { const h = document.createElement('h3'), p = document.createElement('p'); h.textContent = a; p.textContent = b; return [h, p]; }));
   const conf = () => ({ seed: Math.random() * 1e9 | 0, bots: S.vs === 2 ? 0 : S.bots, diff: S.diff, lives: S.lives, team: S.vs ? 0 : 1, map: S.map }); let last;
   maps();

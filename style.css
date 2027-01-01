@@ -50,6 +50,7 @@ dt{font-size:14px}dd{margin:0;font-size:28px;font-weight:600;line-height:1.2}
 .play #share,.play #menu{display:none}
 
 #touch{position:fixed;inset:0;touch-action:none}
+#viewBtn{margin-left:-62px;width:52px;font-size:15px}
 .tb{position:absolute;width:64px;height:64px;border-radius:50%;background:#10243a88;color:#fff;border:2px solid #fff9;font-size:15px;line-height:1.15;touch-action:none;padding:0}
 .tb.on{background:var(--red)}
 #touch{--r:max(14px,env(safe-area-inset-right));--b:max(18px,env(safe-area-inset-bottom))}
