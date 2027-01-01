@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Paopao land: a 3D blocky team duel and last-one-standing game in Thai for families, with first-person and third-person views. Fight short 1v1 to 5v5 rounds in five arenas: bubble plaza, toy factory, snow valley, desert city and knight castle, or parachute onto a Thai toy-brick island or a brick farm town with a hilltop church, choose toy blasters, drive cars, use medkits, crawl and get revived when knocked down, and stay inside the shrinking zone. Play alone against bots, two players on a split screen, or online on several devices. Bright and bloodless; similar in feel to block-avatar and last-one-standing games.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -18,7 +18,8 @@
   <button id="tJump" class="tb">โดด</button>
   <button id="tSlide" class="tb" hidden>พุ่ง</button>
   <button id="tAim" class="tb">เล็ง</button>
-  <button id="tSwap" class="tb">สลับ<br>อาวุธ</button>
+  <button id="tWave" class="tb" hidden></button>
+  <div id="wbar"></div>
   <button id="tReload" class="tb">เติม</button>
   <button id="tMed" class="tb"></button>
   <button id="tDrink" class="tb"></button>
@@ -126,21 +127,22 @@
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://unpkg.com/three@0.147.0/build/three.min.js"><\/script>')</script>
-<script src="config.js?v=9"></script>
-<script src="rooms.js?v=9"></script>
-<script src="gfx.js?v=9"></script>
-<script src="town.js?v=9"></script>
-<script src="arena.js?v=9"></script>
-<script src="shapes.js?v=9"></script>
-<script src="dragon.js?v=9"></script>
-<script src="bunny.js?v=9"></script>
-<script src="world.js?v=9"></script>
-<script src="weapons.js?v=9"></script>
-<script src="outfits.js?v=9"></script>
-<script src="net.js?v=9"></script>
-<script src="cars.js?v=9"></script>
-<script src="duel.js?v=9"></script>
-<script src="fpp.js?v=9"></script>
-<script src="game.js?v=9"></script>
+<script src="config.js?v=10"></script>
+<script src="rooms.js?v=10"></script>
+<script src="gfx.js?v=10"></script>
+<script src="town.js?v=10"></script>
+<script src="arena.js?v=10"></script>
+<script src="shapes.js?v=10"></script>
+<script src="dragon.js?v=10"></script>
+<script src="bunny.js?v=10"></script>
+<script src="world.js?v=10"></script>
+<script src="weapons.js?v=10"></script>
+<script src="outfits.js?v=10"></script>
+<script src="net.js?v=10"></script>
+<script src="cars.js?v=10"></script>
+<script src="duel.js?v=10"></script>
+<script src="orbs.js?v=10"></script>
+<script src="fpp.js?v=10"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>

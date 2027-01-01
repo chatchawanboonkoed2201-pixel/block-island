@@ -12,7 +12,7 @@ const duelHold = () => !!G.duel && G.rd.ph !== 1;
 function duelSpawn(a) {
   const t = a.tm = teamOf(a), side = t, l = [...Object.keys(G.duel.tm).filter(k => G.duel.tm[k] === t).sort(), ...G.duel.bt.map((b, i) => b === t ? 'b' + i : 0).filter(Boolean)], [x, z] = World.spawns[side][Math.max(0, l.indexOf(a.id)) % 10];
   Object.assign(a, { chute: false, alive: true, lives: 1, hp: MAXHP, armor: 0, down: false, car: -1, sh: 0, use: null, rev: 0, med: 1, drink: 1, rel: 0, cd: 0, swing: 0, inv: 0, fly: 0, sl: 0, slc: 0, slv: 0, spd: 0, ads: false, lock: null, hurtT: 0, out: false, ground: true, pitch: 0, yaw: side ? Math.PI : 0, watch: null });
-  a.pos.set(x, 0, z); a.vel.set(0, 0, 0); a.camY = 0; a.mag = WEAPONS.map(w => w.mag || 0);
+  a.orb = 0; a.wv = null; regear(a); a.pos.set(x, 0, z); a.vel.set(0, 0, 0); a.camY = 0; a.mag = WEAPONS.map(w => w.mag || 0);
   if (a.kind === 'bot') { a.w = pick(BOTGUNS); a.guns = [0, 1, a.w]; Object.assign(a.ai, { tgt: null, goal: null, react: 1, arm: 1e9, stuck: 0, det: 0, gt: 0, yaw: a.yaw, lastSeen: 0 }); }
 }
 function duelReset() { for (const s of shots) scene.remove(s.m); shots.length = texts.length = 0; G.late = false; G.dealtNo = G.rd.no; for (const a of actors) if (mine(a)) duelSpawn(a); else a.tm = teamOf(a); tch.ads = false; $('tAim').classList.remove('on'); }

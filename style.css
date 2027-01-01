@@ -57,7 +57,7 @@ dt{font-size:14px}dd{margin:0;font-size:28px;font-weight:600;line-height:1.2}
 #tFire{width:92px;height:92px;right:calc(var(--r) + 14px);bottom:calc(var(--b) + 44px);background:#f0382bcc;font-size:22px;font-weight:600}
 #tJump{right:calc(var(--r) + 118px);bottom:calc(var(--b) + 10px)}
 #tAim{right:calc(var(--r) + 118px);bottom:calc(var(--b) + 88px)}
-#tSwap{right:calc(var(--r) + 66px);bottom:calc(var(--b) + 154px)}
+#tWave{right:calc(var(--r) + 66px);bottom:calc(var(--b) + 154px);background:linear-gradient(135deg,#ff4d6d,#ff9f43 25%,#2fb457 50%,#2b8fe0 75%,#9a50f0);font-weight:600;text-shadow:0 1px 3px #0009}
 #tReload{right:calc(var(--r) - 6px);bottom:calc(var(--b) + 146px)}
 #stick{position:absolute;left:calc(max(18px,env(safe-area-inset-left)) + 6px);bottom:calc(var(--b) + 22px);width:124px;height:124px;border-radius:50%;background:#10243a55;border:2px solid #fff8;pointer-events:none}
 #stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:#fffd}
@@ -101,3 +101,6 @@ h3{font-size:17px;font-weight:600;margin:14px 0 6px}
 .vs.two{grid-template-columns:1fr 1fr}.duelopt{margin-bottom:12px}
 #tSlide{right:calc(var(--r) + 140px);bottom:calc(var(--b) + 166px);background:#7a4fd6aa}
 .duel #pauseBtn{left:auto;margin:0;right:max(14px,env(safe-area-inset-right))}.duel #viewBtn{left:auto;margin:0;right:calc(max(14px,env(safe-area-inset-right)) + 50px)}
+#wbar{position:absolute;left:8px;right:8px;bottom:calc(var(--b) + 240px);display:flex;flex-wrap:wrap-reverse;justify-content:center;gap:4px;pointer-events:none}#wbar[hidden]{display:none}
+.ws{position:relative;pointer-events:auto;flex:0 0 50px;height:46px;padding:2px;border-radius:8px;background:#10243aa6;border:2px solid #fff7;touch-action:none}.ws img{width:100%;height:100%;object-fit:contain;pointer-events:none}.ws small{position:absolute;right:3px;bottom:1px;font-size:11px;line-height:1;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}.ws.on{background:#ffd21f;border-color:#fff}
+@media(min-aspect-ratio:1/1){#wbar{left:calc(max(18px,env(safe-area-inset-left)) + 140px);right:calc(var(--r) + 190px);bottom:calc(var(--b) - 6px)}}

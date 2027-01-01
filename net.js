@@ -41,7 +41,7 @@ const Net = {
   isHost() { return this.on && this.me != null && this.host() === this.me; },
   send(p) { if (this.room) this.room.presence(p).catch(() => {}); },
   close() {
-    if (this.room && this.on) this.send({ on: null, rk: null, m: null, b: null, s: null, d: null, fe: null, tk: null, sh: null, mid: null, cs: null });
+    if (this.room && this.on) this.send({ on: null, rk: null, m: null, b: null, s: null, d: null, fe: null, tk: null, bx: null, sh: null, mid: null, cs: null });
     this.on = false; this.rank = 0; this.state = 'off'; if (WEB && this.room) { this.room.leave(); this.room = null; this.me = null; this.peers = []; }
   },
 };
